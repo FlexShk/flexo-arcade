@@ -4,54 +4,151 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flexo Arcade</title>
+<link rel="preload" href="/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/arcade.css">
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, "Segoe UI", Roboto, sans-serif; color: #fff; cursor: none;
-    background: radial-gradient(circle at 20% 20%, #3d3d9a 0, #1b1b3a 60%); }
-  .wrap { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; }
-  h1 { margin: 0; font-size: 10vh; font-weight: 900; letter-spacing: .5vh; color: #ffd23f; text-shadow: .7vh .7vh 0 #ff4f8b; }
-  .tiles { display: flex; gap: 3vw; }
-  .tile { width: 24vw; height: 34vh; border-radius: 3vh; background: #2c2c5a; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 1vh; border: .8vh solid transparent; transition: transform .15s, border-color .15s; box-shadow: 0 1.2vh 0 rgba(0,0,0,.3); }
-  .tile .e { font-size: 13vh; }
-  .tile .n { font-size: 4.5vh; font-weight: 900; }
-  .tile .d { font-size: 2.3vh; opacity: .8; text-align: center; padding: 0 2vh; }
-  .tile.sel { transform: scale(1.08); border-color: #ffd23f; }
-  .tile.soon { opacity: .4; }
-  .bottom { display: flex; align-items: center; gap: 3vw; background: rgba(0,0,0,.25); border-radius: 3vh; padding: 2vh 3vw; }
-  #qr { width: 20vh; height: 20vh; background: #fff; border-radius: 2vh; padding: .8vh; }
-  .info { font-size: 3vh; line-height: 1.5; }
-  .info b { color: #ffd23f; }
-  #count { font-size: 3.4vh; font-weight: 800; }
+  /* 1rem = 10px bei 1920×1080, skaliert mit jeder Auflösung */
+  html { font-size: min(calc(100vh / 108), calc(100vw / 192)); }
+  html, body { margin: 0; height: 100%; overflow: hidden; cursor: none; }
+  body {
+    font-family: var(--font); color: #fff; background: var(--ink);
+    background:
+      radial-gradient(60rem 40rem at 12% 8%, rgba(255,79,139,.28), transparent 70%),
+      radial-gradient(70rem 50rem at 92% 95%, rgba(46,134,255,.28), transparent 70%),
+      radial-gradient(90rem 60rem at 60% 40%, #2a2266, transparent 75%),
+      var(--ink);
+  }
+  /* feines Punktraster, statisch (schont die iGPU) */
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .5;
+    background-image: radial-gradient(rgba(255,255,255,.07) .15rem, transparent .16rem); background-size: 3.2rem 3.2rem; }
+
+  .screen { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr auto; padding: 4.5rem 8rem 5rem; gap: 3.5rem; }
+
+  header { display: flex; align-items: center; justify-content: space-between; }
+  .logo { font-size: 7.6rem; }
+  .tag { font-size: 2.2rem; font-weight: 500; opacity: .65; letter-spacing: .3em; text-transform: uppercase; margin-top: 1.2rem; }
+  .status { display: flex; align-items: center; gap: 2rem; font-size: 2.6rem; font-weight: 500; }
+  .pill { display: flex; align-items: center; gap: 1.2rem; padding: 1.1rem 2.4rem; border-radius: 10rem;
+    background: rgba(255,255,255,.08); border: .15rem solid rgba(255,255,255,.12); }
+  .dot { width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #6b6b8a; }
+  .pill.on .dot { background: #3ccf4e; box-shadow: 0 0 1.2rem #3ccf4e; }
+  #clock { font-weight: 600; font-variant-numeric: tabular-nums; opacity: .85; }
+
+  /* Kachelraster: 4 Spalten, 2 Reihen sichtbar, bei mehr Spielen scrollt es mit der Auswahl */
+  .viewport { position: relative; min-height: 0; }
+  .viewport .grid { position: absolute; top: 0; left: 0; right: 0; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3.6rem 3.2rem; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+  .tile { position: relative; aspect-ratio: 16 / 10; border-radius: 2.4rem; overflow: hidden; background: #241e55;
+    box-shadow: 0 1.4rem 3rem rgba(0,0,0,.45); }
+  .tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .tile .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,8,30,0) 40%, rgba(10,8,30,.92) 100%); }
+  .tile .dim { position: absolute; inset: 0; background: rgba(12,10,36,.38); transition: opacity .2s; }
+  .tile .label { position: absolute; left: 2.4rem; right: 2.4rem; bottom: 1.9rem; }
+  .tile .name { font-size: 3.4rem; font-weight: 650; line-height: 1.05; text-shadow: 0 .3rem .8rem rgba(0,0,0,.6); }
+  .tile .chip { position: absolute; top: 1.6rem; right: 1.6rem; padding: .5rem 1.4rem; border-radius: 10rem; font-size: 1.8rem; font-weight: 600;
+    letter-spacing: .1em; background: rgba(255,255,255,.18); border: .15rem solid rgba(255,255,255,.3); }
+  .tile.off { opacity: 0; visibility: hidden; }
+  .tile { transition: transform .2s cubic-bezier(.2,.8,.2,1), box-shadow .2s, opacity .25s, visibility .25s; }
+  .tile.sel { transform: translateY(-.8rem) scale(1.06); z-index: 1;
+    box-shadow: 0 0 0 .55rem var(--gold), 0 0 4rem .6rem var(--glow, rgba(255,210,63,.5)), 0 2.4rem 4rem rgba(0,0,0,.55); }
+  .tile.sel .dim { opacity: 0; }
+  /* Glanzstreifen, läuft einmal über die gewählte Kachel */
+  .tile::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; pointer-events: none;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.28), transparent); transform: skewX(-18deg); opacity: 0; }
+  .tile.sel::after { animation: shine .9s ease-out .05s; }
+  @keyframes shine { from { left: -60%; opacity: 1; } to { left: 130%; opacity: 1; } }
+  .tile.soon { background: rgba(255,255,255,.04); box-shadow: none; outline: .3rem dashed rgba(255,255,255,.18); outline-offset: -.3rem; }
+  .tile.soon .art { opacity: .35; filter: grayscale(.6); }
+  .tile.soon.sel { box-shadow: 0 0 0 .55rem rgba(255,255,255,.5); }
+  .more { position: absolute; left: 50%; bottom: -1.4rem; transform: translateX(-50%); font-size: 2rem; font-weight: 600; opacity: 0;
+    padding: .4rem 2rem; border-radius: 10rem; background: rgba(255,255,255,.12); transition: opacity .2s; }
+  .more.show { opacity: .8; }
+
+  /* Unten: Infos zum gewählten Spiel + QR-Code */
+  footer { display: grid; grid-template-columns: 1fr auto; gap: 4rem; align-items: stretch; }
+  .detail { display: flex; flex-direction: column; justify-content: center; gap: 1rem; padding: 2.6rem 3.4rem; border-radius: 2.6rem;
+    background: linear-gradient(90deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); border: .15rem solid rgba(255,255,255,.1); }
+  #dName { font-size: 4.6rem; font-weight: 700; line-height: 1; display: flex; align-items: center; gap: 1.6rem; }
+  #dName .bar { width: .8rem; height: 4.2rem; border-radius: 1rem; background: var(--accent, var(--gold)); }
+  #dDesc { font-size: 2.8rem; opacity: .8; }
+  .hint { font-size: 2.2rem; opacity: .6; display: flex; gap: 2.4rem; margin-top: .6rem; }
+  .key { display: inline-block; min-width: 3.4rem; padding: .1rem .9rem; margin-right: .6rem; border-radius: .8rem; text-align: center;
+    border: .2rem solid rgba(255,255,255,.5); font-weight: 600; font-size: 1.9rem; }
+  .join { display: flex; align-items: center; gap: 3rem; padding: 2.2rem 3.4rem 2.2rem 2.2rem; border-radius: 2.6rem;
+    background: #fff; color: var(--ink); box-shadow: 0 1.4rem 3rem rgba(0,0,0,.4); }
+  #qr { width: 17rem; height: 17rem; display: block; }
+  .join .t1 { font-size: 3.2rem; font-weight: 700; }
+  .join .t2 { font-size: 2.2rem; opacity: .7; margin-top: .4rem; }
+  .join #url { font-size: 2.2rem; font-weight: 600; color: #5a3fd0; margin-top: 1.2rem; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>FLEXO ARCADE</h1>
-  <div class="tiles" id="tiles"></div>
-  <div class="bottom">
-    <img id="qr" alt="QR-Code">
-    <div class="info">
-      <div>📱 QR-Code scannen oder <b id="url"></b> öffnen</div>
-      <div>und dann am Handy ein Spiel antippen.</div>
-      <div id="count">Noch kein Handy verbunden</div>
+<div class="screen">
+  <header>
+    <div>
+      <h1 class="logo"><span class="a">FLEXO</span> <span class="b">ARCADE</span></h1>
+      <div class="tag">Spielen mit dem Handy</div>
     </div>
+    <div class="status">
+      <div class="pill" id="pill"><span class="dot"></span><span id="count">Noch kein Handy verbunden</span></div>
+      <div id="clock"></div>
+    </div>
+  </header>
+
+  <div class="viewport" id="vp">
+    <div class="grid" id="tiles"></div>
+    <div class="more" id="more">▼ weitere Spiele</div>
   </div>
+
+  <footer>
+    <div class="detail">
+      <div id="dName"><span class="bar"></span><span id="dTitle"></span></div>
+      <div id="dDesc"></div>
+      <div class="hint"><span><span class="key">◀ ▶</span>auswählen</span><span><span class="key">A</span>starten</span><span>oder am Handy antippen</span></div>
+    </div>
+    <div class="join">
+      <img id="qr" alt="QR-Code">
+      <div>
+        <div class="t1">Mitspielen!</div>
+        <div class="t2">QR-Code mit dem Handy scannen<br>und ein Spiel antippen.</div>
+        <div id="url"></div>
+      </div>
+    </div>
+  </footer>
 </div>
 <script type="module">
 const $ = (id) => document.getElementById(id);
-let games = [], sel = 0, ws;
+const COLS = 4, ROWS = 2;
+let games = [], sel = 0, ws, scrollRow = 0;
+
+// Kachelbild: "cover" aus games.json, sonst /games/<id>/cover.jpg, sonst Farbe + Emoji.
+function coverOf(g) { return g.cover || (g.soon ? null : `/games/${g.id}/cover.jpg`); }
+function fallbackArt(g) {
+  const a = document.createElement('div'); a.className = 'art';
+  a.style.background = `linear-gradient(150deg, ${g.color || '#5a3fd0'}, #1d1850 85%)`;
+  const e = document.createElement('div'); e.className = 'emo'; e.textContent = g.emoji || '🎮';
+  a.append(e); return a;
+}
 
 async function init() {
   games = await (await fetch('/games/games.json')).json();
   const box = $('tiles');
-  games.forEach((g, i) => {
+  games.forEach((g) => {
     const t = document.createElement('div');
     t.className = 'tile' + (g.soon ? ' soon' : '');
-    t.style.background = `linear-gradient(160deg, ${g.color}, #2c2c5a 70%)`;
-    const e = document.createElement('div'); e.className = 'e'; e.textContent = g.emoji;
-    const n = document.createElement('div'); n.className = 'n'; n.textContent = g.name;
-    const d = document.createElement('div'); d.className = 'd'; d.textContent = g.desc;
-    t.append(e, n, d);
+    if (g.color) t.style.setProperty('--glow', g.color + 'aa');
+    const src = coverOf(g);
+    if (src) {
+      const img = new Image(); img.alt = ''; img.decoding = 'async'; img.src = src;
+      img.onerror = () => img.replaceWith(fallbackArt(g));
+      t.append(img);
+    } else t.append(fallbackArt(g));
+    const shade = document.createElement('div'); shade.className = 'shade';
+    const dim = document.createElement('div'); dim.className = 'dim';
+    const label = document.createElement('div'); label.className = 'label';
+    const n = document.createElement('div'); n.className = 'name'; n.textContent = g.name; label.append(n);
+    t.append(shade, dim, label);
+    if (g.soon) { const c = document.createElement('div'); c.className = 'chip'; c.textContent = 'BALD'; t.append(c); }
     box.append(t);
   });
   draw();
@@ -66,11 +163,28 @@ async function init() {
   } catch {}
   const url = base.replace(/\/$/, '') + '/play';
   $('qr').src = '/qr.svg?u=' + encodeURIComponent(url);
-  $('url').textContent = url.replace(/^http:\/\//, '');
+  $('url').textContent = url.replace(/^https?:\/\//, '');
   connect();
 }
-function draw() { [...$('tiles').children].forEach((t, i) => t.classList.toggle('sel', i === sel)); }
-function move(d) { sel = (sel + d + games.length) % games.length; draw(); }
+
+function draw() {
+  const tiles = [...$('tiles').children];
+  tiles.forEach((t, i) => t.classList.toggle('sel', i === sel));
+  const g = games[sel] || {};
+  $('dTitle').textContent = g.name || '';
+  $('dDesc').textContent = g.soon ? 'Hier kommt bald ein neues Spiel hin.' : (g.desc || '');
+  $('dName').style.setProperty('--accent', g.color || '#ffd23f');
+  // Mehr als 2 Reihen: so weit scrollen, dass die gewählte Reihe sichtbar ist
+  const row = Math.floor(sel / COLS), rows = Math.ceil(games.length / COLS);
+  if (row < scrollRow) scrollRow = row;
+  if (row >= scrollRow + ROWS) scrollRow = row - ROWS + 1;
+  const rowH = tiles[0] ? tiles[0].offsetHeight + parseFloat(getComputedStyle($('tiles')).rowGap) : 0;
+  tiles.forEach((t, i) => { const r = Math.floor(i / COLS); t.classList.toggle('off', r < scrollRow || r >= scrollRow + ROWS); });
+  $('tiles').style.transform = `translateY(${-scrollRow * rowH}px)`;
+  $('more').classList.toggle('show', scrollRow + ROWS < rows);
+}
+function move(d) { sel = Math.max(0, Math.min(games.length - 1, sel + d)); draw(); }
+function step(d) { sel = (sel + d + games.length) % games.length; draw(); }
 function launch() { const g = games[sel]; if (g && !g.soon && ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'launch', game: g.id })); }
 
 function connect() {
@@ -79,15 +193,24 @@ function connect() {
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.t === 'goto' && m.display !== '/') location.href = m.display;
-    if (m.t === 'count') $('count').textContent = m.n ? `${m.n} Handy${m.n > 1 ? 's' : ''} verbunden` : 'Noch kein Handy verbunden';
+    if (m.t === 'count') {
+      $('count').textContent = m.n ? `${m.n} Handy${m.n > 1 ? 's' : ''} verbunden` : 'Noch kein Handy verbunden';
+      $('pill').classList.toggle('on', m.n > 0);
+    }
   };
   ws.onclose = () => setTimeout(connect, 1000);
 }
 
-// Tastatur und Gamepad
+function tick() { $('clock').textContent = new Date().toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' }); }
+tick(); setInterval(tick, 10000);
+addEventListener('resize', draw);
+
+// Tastatur und Gamepad: links/rechts blättert durch alle, hoch/runter springt eine Reihe
 addEventListener('keydown', (e) => {
-  if (e.code === 'ArrowRight') move(1);
-  if (e.code === 'ArrowLeft') move(-1);
+  if (e.code === 'ArrowRight') step(1);
+  if (e.code === 'ArrowLeft') step(-1);
+  if (e.code === 'ArrowDown') move(COLS);
+  if (e.code === 'ArrowUp') move(-COLS);
   if (e.code === 'Enter' || e.code === 'Space') launch();
 });
 const prev = {};
@@ -95,10 +218,13 @@ setInterval(() => {
   for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) {
     if (!gp) continue;
     const p = prev[gp.index] || {};
-    const x = gp.axes[0] || 0;
-    const now = { r: x > 0.5 || gp.buttons[15]?.pressed, l: x < -0.5 || gp.buttons[14]?.pressed, a: gp.buttons[0]?.pressed || gp.buttons[9]?.pressed };
-    if (now.r && !p.r) move(1);
-    if (now.l && !p.l) move(-1);
+    const x = gp.axes[0] || 0, y = gp.axes[1] || 0;
+    const now = { r: x > 0.5 || gp.buttons[15]?.pressed, l: x < -0.5 || gp.buttons[14]?.pressed,
+      d: y > 0.5 || gp.buttons[13]?.pressed, u: y < -0.5 || gp.buttons[12]?.pressed, a: gp.buttons[0]?.pressed || gp.buttons[9]?.pressed };
+    if (now.r && !p.r) step(1);
+    if (now.l && !p.l) step(-1);
+    if (now.d && !p.d) move(COLS);
+    if (now.u && !p.u) move(-COLS);
     if (now.a && !p.a) launch();
     prev[gp.index] = now;
   }

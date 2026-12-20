@@ -12,6 +12,9 @@ mit eigenen Figuren (Funki, Pieks, Frosti, Hopsi, Flausch, Brummi).
 - `public/index.html` / `public/play.html` – Startmenü am Fernseher / am Handy.
 - `public/games/games.json` – Liste der Spiele. Neues Spiel = neuer Ordner unter
   `public/games/<id>/` mit `index.html` (Fernseher) und `controller.html` (Handy) + Eintrag hier.
+  Kachelbild: `public/games/<id>/cover.jpg` (16:10, z. B. 800×500) wird automatisch genommen;
+  anderer Pfad über `"cover"` in games.json. Ohne Bild zeigt das Menü Farbe + Emoji.
+  Das Startmenü zeigt 4×2 Kacheln und blättert bei mehr Spielen weiter.
 - `public/games/kart/` – FlexoKart (Three.js, Split-Screen bis 4 Spieler, CPU-Fahrer).
 - `deploy/setup-vm.sh` – Ersteinrichtung der Kiosk-VM (Debian 13, cage + Chromium).
 - `deploy/update.sh` – neue Version in der VM einspielen.

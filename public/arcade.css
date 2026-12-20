@@ -1,0 +1,29 @@
+/* Gemeinsame Optik für Startmenü (TV) und Spielauswahl (Handy). */
+@font-face {
+  font-family: "Fredoka";
+  src: url("/fonts/fredoka.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: block;
+}
+:root {
+  --font: "Fredoka", system-ui, "Segoe UI", Roboto, sans-serif;
+  --gold: #ffd23f;
+  --pink: #ff4f8b;
+  --ink: #120f2e;
+}
+
+/* Logo-Schriftzug "FLEXO ARCADE" */
+.logo { margin: 0; font-family: var(--font); font-weight: 700; line-height: 1; letter-spacing: .04em; white-space: nowrap; }
+.logo .a { color: #fff; }
+.logo .b {
+  background: linear-gradient(180deg, #fff1a8 0%, var(--gold) 45%, #ff9a1f 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.logo span { filter: drop-shadow(0 .06em 0 var(--pink)) drop-shadow(0 .12em .1em rgba(0,0,0,.45)); }
+
+/* Ersatzbild, wenn ein Spiel noch kein cover.jpg hat: Farbe + Emoji */
+.art { position: absolute; inset: 0; overflow: hidden; display: grid; place-items: center; }
+.art::before, .art::after { content: ""; position: absolute; border-radius: 50%; background: rgba(255,255,255,.12); }
+.art::before { width: 70%; aspect-ratio: 1; left: -18%; top: -30%; }
+.art::after { width: 45%; aspect-ratio: 1; right: -10%; bottom: -25%; background: rgba(0,0,0,.14); }
+.art .emo { position: relative; font-size: 9em; line-height: 1; transform: rotate(-8deg); filter: drop-shadow(0 .08em .06em rgba(0,0,0,.35)); }
