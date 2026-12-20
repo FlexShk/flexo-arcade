@@ -1,11 +1,13 @@
-// Die FlexoKart-Fahrer (eigene Figuren)
+// Die FlexoKart-Fahrer (eigene Figuren, Namen „Variante A“ von Felix).
+// name = voller Name (Auswahl, Ergebnisliste), short = kurz (Standard-Spielername, max. 12 Zeichen).
+// model = optional ein Blender-Modell (glTF/.glb) unter models/, sonst Figur aus Grundformen.
 export const CHARS = [
-  { name: 'Funki',  animal: 'fuchs',   emoji: '🦊', kart: '#ff7a1a', accent: '#ffffff' },
-  { name: 'Pieks',  animal: 'igel',    emoji: '🦔', kart: '#8b5a2b', accent: '#ffd23f' },
-  { name: 'Frosti', animal: 'pinguin', emoji: '🐧', kart: '#2e86ff', accent: '#ffffff' },
-  { name: 'Hopsi',  animal: 'frosch',  emoji: '🐸', kart: '#3ccf4e', accent: '#ffe14d' },
-  { name: 'Flausch',animal: 'hase',    emoji: '🐰', kart: '#ff6fb5', accent: '#ffffff' },
-  { name: 'Brummi', animal: 'baer',    emoji: '🐻', kart: '#9b59ff', accent: '#ffcf70' },
+  { name: 'Strizzi Fuchs',    short: 'Strizzi',  animal: 'fuchs',   emoji: '🦊', kart: '#ff7a1a', accent: '#ffffff' },
+  { name: 'Stachel-Schorsch', short: 'Schorsch', animal: 'igel',    emoji: '🦔', kart: '#8b5a2b', accent: '#ffd23f' },
+  { name: 'Frack-Franz',      short: 'Franz',    animal: 'pinguin', emoji: '🐧', kart: '#2e86ff', accent: '#ffffff' },
+  { name: 'Quaktus Maximus',  short: 'Quaktus',  animal: 'frosch',  emoji: '🐸', kart: '#3ccf4e', accent: '#ffe14d' },
+  { name: 'Hasenfuß Hansi',   short: 'Hansi',    animal: 'hase',    emoji: '🐰', kart: '#ff6fb5', accent: '#ffffff' },
+  { name: 'Bierbauch Bertl',  short: 'Bertl',    animal: 'baer',    emoji: '🐻', kart: '#9b59ff', accent: '#ffcf70' },
 ];
 
 export const ITEMS = {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FlexoKart</title>
-<script type="importmap">{ "imports": { "three": "/vendor/three.module.js" } }</script>
+<script type="importmap">{ "imports": { "three": "/vendor/three.module.js", "three/addons/": "/vendor/jsm/" } }</script>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #87d3ff; font-family: system-ui, "Segoe UI", Roboto, sans-serif; color: #fff; cursor: none; }
   canvas { display: block; }
@@ -27,6 +27,11 @@
   .vhud .name { position: absolute; left: 2%; bottom: 3%; font-size: 3vh; font-weight: 800; }
   .vhud .item { position: absolute; left: 2%; top: 10vh; width: 10vh; height: 10vh; border-radius: 50%; background: rgba(27,27,58,.7); border: .6vh solid #ffd23f; font-size: 6vh; display: flex; align-items: center; justify-content: center; }
   .vhud .item.empty { opacity: .3; border-color: #888; }
+  .vhud .zone { position: absolute; left: 0; right: 0; top: 14%; text-align: center; font-size: 5vh; font-weight: 900; color: #fff; letter-spacing: .3vh; }
+  #setup { margin-top: 2.2vh; background: #2c2c5a; border-radius: 18px; padding: 1.4vh 2vh; }
+  #lobbyTrack { font-size: 3.6vh; font-weight: 900; color: #ffd23f; }
+  #lobbyTrackInfo, #lobbySetupHint { font-size: 2.2vh; opacity: .85; margin-top: .4vh; }
+  #lobbyLaps { font-size: 3vh; font-weight: 800; margin-top: .6vh; }
   .vhud .big { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 8vh; font-weight: 900; color: #ffd23f; }
   .divider { position: absolute; background: #1b1b3a; }
   #minimap { position: fixed; pointer-events: none; }
@@ -48,12 +53,18 @@
   <div class="card">
     <div class="shadowtxt" style="font-size:4vh;font-weight:900">Fahrer</div>
     <div id="players"></div>
+    <div id="setup">
+      <div id="lobbyTrack">…</div>
+      <div id="lobbyTrackInfo"></div>
+      <div id="lobbyLaps"></div>
+      <div id="lobbySetupHint"></div>
+    </div>
     <div id="hint" class="shadowtxt">QR-Code scannen, Figur wählen, dann<br>„Rennen starten“ auf einem Handy drücken!</div>
   </div>
 </div>
 <div id="hudLayer"></div>
 <canvas id="minimap"></canvas>
-<div id="results"><div class="card"><h2>Ergebnis</h2><div id="resultRows"></div><div id="resultHint" style="text-align:center;font-size:2.6vh;margin-top:2vh;opacity:.8"></div></div></div>
+<div id="results"><div class="card"><h2 id="resultTitle">Ergebnis</h2><div id="resultRows"></div><div id="resultHint" style="text-align:center;font-size:2.6vh;margin-top:2vh;opacity:.8"></div></div></div>
 <div id="msg" class="shadowtxt"></div>
 <script type="module" src="game.js"></script>
 </body>
