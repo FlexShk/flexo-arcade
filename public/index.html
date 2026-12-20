@@ -9,11 +9,11 @@
     background: radial-gradient(circle at 20% 20%, #3d3d9a 0, #1b1b3a 60%); }
   .wrap { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; }
   h1 { margin: 0; font-size: 10vh; font-weight: 900; letter-spacing: .5vh; color: #ffd23f; text-shadow: .7vh .7vh 0 #ff4f8b; }
-  .tiles { display: flex; gap: 3vw; }
-  .tile { width: 24vw; height: 34vh; border-radius: 3vh; background: #2c2c5a; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  .tiles { display: flex; gap: 3vw; max-width: 94vw; }
+  .tile { width: 24vw; flex: 0 1 24vw; min-width: 0; height: 34vh; border-radius: 3vh; background: #2c2c5a; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 1vh; border: .8vh solid transparent; transition: transform .15s, border-color .15s; box-shadow: 0 1.2vh 0 rgba(0,0,0,.3); }
   .tile .e { font-size: 13vh; }
-  .tile .n { font-size: 4.5vh; font-weight: 900; }
+  .tile .n { font-size: 4.5vh; font-weight: 900; text-align: center; }
   .tile .d { font-size: 2.3vh; opacity: .8; text-align: center; padding: 0 2vh; }
   .tile.sel { transform: scale(1.08); border-color: #ffd23f; }
   .tile.soon { opacity: .4; }

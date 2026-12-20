@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#120f33">
+<title>Raumschiff-Crew – Steuerpult</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  html, body { margin: 0; height: 100%; background: #120f33; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  .screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; padding: calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 10px); }
+  .screen.on { display: flex; }
+  h1 { font-size: 30px; margin: 4px 0; letter-spacing: 1px; color: #ffd23f; text-shadow: 3px 3px 0 #2e86ff; text-align: center; }
+  input { user-select: text; -webkit-user-select: text; font-size: 22px; padding: 10px 14px; border-radius: 14px; border: 0; width: min(320px, 90vw); text-align: center; margin: 8px 0; }
+  .avs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; width: min(340px, 92vw); }
+  .av { background: #2c2c5a; border: 4px solid transparent; border-radius: 18px; padding: 8px 4px; text-align: center; font-size: 15px; font-weight: 700; }
+  .av span { display: block; font-size: 40px; }
+  .av.sel { border-color: #ffd23f; background: #3d3d7a; }
+  .big { font-size: 26px; font-weight: 800; border: 0; border-radius: 20px; padding: 14px 40px; background: #ffd23f; color: #1b1b3a; margin-top: 10px; box-shadow: 0 6px 0 #c79a00; }
+  .big:active { transform: translateY(4px); box-shadow: 0 2px 0 #c79a00; }
+  .small { background: #3d3d7a; color: #fff; box-shadow: 0 6px 0 #22224a; font-size: 18px; padding: 10px 24px; }
+  .muted { opacity: .8; font-size: 16px; text-align: center; max-width: 340px; line-height: 1.35; }
+  #waitAvatar { font-size: 80px; }
+  .tempos { display: flex; gap: 8px; margin: 10px 0; }
+  .tempos button { border: 3px solid transparent; border-radius: 14px; background: #2c2c5a; color: #fff; font: inherit; font-weight: 700; padding: 8px 10px; font-size: 15px; }
+  .tempos button.sel { border-color: #ffd23f; background: #3d3d7a; }
+
+  /* Steuerpult */
+  #play { justify-content: flex-start; gap: 10px; }
+  #top { width: 100%; display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; opacity: .85; }
+  #instr { width: 100%; border-radius: 20px; background: #fff; color: #1b1b3a; padding: 12px 14px 16px; position: relative; overflow: hidden; min-height: 112px; display: flex; align-items: center; gap: 12px; box-shadow: 0 5px 0 rgba(0,0,0,.35); }
+  #instr .e { font-size: 50px; flex: none; }
+  #instr .txt { font-size: 24px; font-weight: 900; line-height: 1.15; }
+  #instr.none { background: #2c2c5a; color: #fff; }
+  #instr.none .txt { font-size: 18px; font-weight: 700; opacity: .8; }
+  #instr.ok { background: #3ccf4e; }
+  #instr.fail { background: #ff4f6d; color: #fff; }
+  #bar { position: absolute; left: 0; bottom: 0; height: 9px; background: #3ccf4e; width: 100%; }
+  #panel { flex: 1; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: stretch; min-height: 0; }
+  .ctl { background: #2c2c5a; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 6px; min-height: 0; border-bottom: 5px solid #1d1d40; }
+  .ctl .lbl { font-size: 15px; font-weight: 800; text-align: center; line-height: 1.1; }
+  .ctl .lbl b { font-size: 24px; display: block; }
+  .ctl.wide { grid-column: span 2; }
+  .push { width: min(26vw, 110px); aspect-ratio: 1; border-radius: 50%; border: 0; background: radial-gradient(circle at 35% 30%, #ff8fb1, #ff4f8b 60%, #b8235a); box-shadow: 0 7px 0 #7a1239; font-size: 22px; font-weight: 900; color: #fff; }
+  .push.down { transform: translateY(5px); box-shadow: 0 2px 0 #7a1239; }
+  .switch { width: min(36vw, 150px); height: 58px; border-radius: 29px; background: #555a80; position: relative; border: 0; box-shadow: inset 0 3px 6px rgba(0,0,0,.4); }
+  .switch::after { content: ''; position: absolute; top: 5px; left: 5px; width: 48px; height: 48px; border-radius: 50%; background: #fff; transition: left .12s; }
+  .switch.on { background: #3ccf4e; }
+  .switch.on::after { left: calc(100% - 53px); }
+  .switch span { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; font-weight: 900; font-size: 16px; }
+  .switch span.a { right: 14px; } .switch.on span.a { display: none; }
+  .switch span.b { left: 14px; display: none; } .switch.on span.b { display: flex; }
+  .seg { display: flex; gap: 5px; width: 100%; }
+  .seg button { flex: 1; border: 0; border-radius: 12px; padding: 12px 2px; background: #4a4f80; color: #fff; font: inherit; font-size: 14px; font-weight: 800; box-shadow: 0 4px 0 #22224a; min-width: 0; }
+  .seg button.sel { background: #ffd23f; color: #1b1b3a; box-shadow: 0 4px 0 #c79a00; }
+  #slime { position: fixed; inset: 0; display: none; touch-action: none; z-index: 5;
+    background: radial-gradient(circle at 20% 30%, #7cff4f 0 18%, transparent 19%), radial-gradient(circle at 70% 20%, #5ee83a 0 22%, transparent 23%),
+      radial-gradient(circle at 40% 70%, #8cff5c 0 25%, transparent 26%), radial-gradient(circle at 85% 75%, #6cf24a 0 20%, transparent 21%),
+      radial-gradient(circle at 50% 45%, #74f04f 0 30%, transparent 31%), rgba(80,200,60,.92);
+    align-items: center; justify-content: center; text-align: center; font-size: 28px; font-weight: 900; color: #134d0a; }
+  #slime.on { display: flex; }
+</style>
+</head>
+<body>
+
+<div class="screen on" id="join">
+  <h1>RAUMSCHIFF-CREW</h1>
+  <div class="muted">Wie heißt du?</div>
+  <input id="name" maxlength="12" placeholder="Dein Name" autocomplete="off">
+  <div class="muted">Wer bist du in der Crew?</div>
+  <div class="avs" id="avs"></div>
+  <button class="big" id="joinBtn">An Bord!</button>
+  <div class="muted" id="joinStatus"></div>
+</div>
+
+<div class="screen" id="wait">
+  <div id="waitAvatar">🐙</div>
+  <h1 id="waitName">Okto</h1>
+  <div class="muted" id="waitText">Du bist an Bord! Warte auf die anderen.</div>
+  <div class="tempos" id="tempos"></div>
+  <button class="big" id="startBtn">Abflug!</button>
+  <button class="big small" id="menuBtn">Zum Menü</button>
+  <button class="big small" id="changeBtn">Figur wechseln</button>
+</div>
+
+<div class="screen" id="play">
+  <div id="top"><span id="me"></span><span id="sec"></span></div>
+  <div id="instr" class="none"><span class="e" id="iEmoji">🛸</span><span class="txt" id="iText">Gleich geht’s los …</span><div id="bar"></div></div>
+  <div id="panel"></div>
+</div>
+<div id="slime">🟢 Weltraum-Schleim!<br>Schnell wegwischen!</div>
+
+<script type="module">
+import { AVATARS, TEMPI } from './crew.js';
+
+const $ = (id) => document.getElementById(id);
+const show = (id) => { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); };
+const buzz = (ms) => { if (navigator.vibrate) navigator.vibrate(ms); };
+
+let ws, myId = Number(sessionStorage.getItem('fk_id')) || 0;
+let joined = false, phase = 'lobby', tempo = 'normal';
+let av = Number(localStorage.getItem('crew_av') || 0) % AVATARS.length;
+$('name').value = localStorage.getItem('fk_name') || '';
+
+AVATARS.forEach((a, i) => {
+  const d = document.createElement('div');
+  d.className = 'av' + (i === av ? ' sel' : '');
+  const s = document.createElement('span'); s.textContent = a.e;
+  d.append(s, a.n);
+  d.onclick = () => { av = i; document.querySelectorAll('.av').forEach((e, j) => e.classList.toggle('sel', j === i)); };
+  $('avs').append(d);
+});
+for (const [k, t] of Object.entries(TEMPI)) {
+  const b = document.createElement('button');
+  b.dataset.k = k; b.textContent = `${t.emoji} ${t.name}`;
+  b.onclick = () => { tempo = k; drawTempo(); send({ t: 'tempo', v: k }); };
+  $('tempos').append(b);
+}
+function drawTempo() { for (const b of $('tempos').children) b.classList.toggle('sel', b.dataset.k === tempo); }
+
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}`);
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', role: 'controller', resumeId: myId || undefined }));
+  ws.onmessage = (e) => onMsg(JSON.parse(e.data));
+  ws.onclose = () => { $('joinStatus').textContent = 'Verbindung weg … versuche neu'; setTimeout(connect, 1000); };
+}
+function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+function sendJoin() { send({ t: 'join', name: $('name').value.trim() || AVATARS[av].n, char: av }); }
+
+function onMsg(m) {
+  if (m.t === 'welcome') {
+    myId = m.id; sessionStorage.setItem('fk_id', myId);
+    if (m.game !== 'crew') { location.href = '/play'; return; }
+    $('joinStatus').textContent = m.displayOnline ? '' : 'Das Spiel auf dem Fernseher ist noch nicht offen.';
+    if (joined) sendJoin();
+  } else if (m.t === 'displayGone') {
+    $('joinStatus').textContent = 'Fernseher getrennt …';
+  } else if (m.t === 'goto') {
+    location.href = m.controller;
+  } else if (m.t === 'state') {
+    applyState(m);
+  } else if (m.t === 'panel') {
+    buildPanel(m.ctls);
+  } else if (m.t === 'instr') {
+    setInstr(m);
+  } else if (m.t === 'ok') {
+    flash('ok'); buzz(60);
+  } else if (m.t === 'fail') {
+    flash('fail'); buzz([200, 80, 200]);
+  } else if (m.t === 'buzz') {
+    buzz(m.ms || 40);
+  } else if (m.t === 'slime') {
+    startSlime();
+  }
+}
+
+function applyState(m) {
+  if (!joined) return;
+  phase = m.phase; tempo = m.tempo; drawTempo();
+  $('sec').textContent = `Sektor ${m.sector}`;
+  if (phase === 'lobby' || phase === 'over') {
+    stopSlime();
+    show('wait');
+    $('waitAvatar').textContent = AVATARS[av].e;
+    $('waitName').textContent = $('name').value.trim() || AVATARS[av].n;
+    if (phase === 'over') {
+      $('waitText').textContent = `Raumschiff kaputt! ${m.done} Aufgaben geschafft. Nochmal?`;
+      $('startBtn').textContent = 'Nochmal!';
+    } else {
+      $('waitText').textContent = m.n >= 2 ? `${m.n} Leute an Bord. Bereit?` : 'Du bist an Bord! Zu zweit oder mehr ist es am lustigsten.';
+      $('startBtn').textContent = 'Abflug!';
+    }
+  } else {
+    show('play');
+    $('me').textContent = `${AVATARS[av].e} ${$('name').value.trim() || AVATARS[av].n}`;
+  }
+}
+
+// ---------- Steuerpult ----------
+let ctls = [];
+function buildPanel(list) {
+  ctls = list;
+  const box = $('panel'); box.textContent = '';
+  // Breite Regler (4 Stufen) ans Ende, damit keine Lücken entstehen;
+  // bleibt ein halbes Feld übrig, wird der letzte schmale Regler breit.
+  const isWide = (c) => c.type === 'select' && c.opts.length > 3;
+  const halves = list.filter((c) => !isWide(c));
+  const order = [...halves, ...list.filter(isWide)];
+  const lastHalf = halves.length % 2 ? halves[halves.length - 1] : null;
+  order.forEach((c) => {
+    const d = document.createElement('div'); d.className = 'ctl';
+    if (isWide(c) || c === lastHalf) d.classList.add('wide');
+    const l = document.createElement('div'); l.className = 'lbl';
+    const b = document.createElement('b'); b.textContent = c.emoji;
+    l.append(b, c.name);
+    d.append(l);
+    if (c.type === 'button') {
+      const p = document.createElement('button'); p.className = 'push'; p.textContent = 'DRÜCK';
+      p.addEventListener('pointerdown', (e) => { e.preventDefault(); p.classList.add('down'); buzz(15); send({ t: 'act', c: c.id }); });
+      for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) p.addEventListener(ev, () => p.classList.remove('down'));
+      d.append(p);
+    } else if (c.type === 'toggle') {
+      const s = document.createElement('button'); s.className = 'switch' + (c.val ? ' on' : '');
+      const a = document.createElement('span'); a.className = 'a'; a.textContent = 'AUS';
+      const o = document.createElement('span'); o.className = 'b'; o.textContent = 'EIN';
+      s.append(a, o);
+      s.addEventListener('pointerdown', (e) => { e.preventDefault(); c.val = c.val ? 0 : 1; s.classList.toggle('on', !!c.val); buzz(15); send({ t: 'act', c: c.id, v: c.val }); });
+      d.append(s);
+    } else {
+      const seg = document.createElement('div'); seg.className = 'seg';
+      c.opts.forEach((o, k) => {
+        const b = document.createElement('button'); b.textContent = o;
+        if (k === c.val) b.classList.add('sel');
+        b.addEventListener('pointerdown', (e) => {
+          e.preventDefault(); c.val = k;
+          [...seg.children].forEach((x, j) => x.classList.toggle('sel', j === k));
+          buzz(15); send({ t: 'act', c: c.id, v: k });
+        });
+        seg.append(b);
+      });
+      d.append(seg);
+    }
+    box.append(d);
+  });
+}
+
+let instrEnd = 0, instrDur = 0, flashTimer = 0;
+function setInstr(m) {
+  const box = $('instr');
+  if (m.none) {
+    instrEnd = 0;
+    if (!flashTimer) { box.className = 'none'; $('iEmoji').textContent = '🛸'; $('iText').textContent = phase === 'play' ? 'Gleich kommt die nächste Anweisung …' : 'Hyperraum-Sprung!'; }
+    $('bar').style.width = '0';
+    return;
+  }
+  clearTimeout(flashTimer); flashTimer = 0;
+  box.className = '';
+  $('iEmoji').textContent = m.emoji;
+  $('iText').textContent = m.text;
+  instrDur = m.dur; instrEnd = performance.now() + m.left;
+  buzz(25);
+}
+function flash(kind) {
+  const box = $('instr');
+  box.className = kind;
+  $('iEmoji').textContent = kind === 'ok' ? '✅' : '💥';
+  $('iText').textContent = kind === 'ok' ? 'Geschafft!' : 'Zu spät! Das Schiff wurde getroffen.';
+  $('bar').style.width = '0';
+  instrEnd = 0;
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { flashTimer = 0; if (!instrEnd) setInstr({ none: true }); }, 1200);
+}
+function barLoop() {
+  requestAnimationFrame(barLoop);
+  if (!instrEnd) return;
+  const f = Math.max(0, (instrEnd - performance.now()) / instrDur);
+  const bar = $('bar');
+  bar.style.width = (f * 100).toFixed(1) + '%';
+  bar.style.background = f > 0.5 ? '#3ccf4e' : f > 0.25 ? '#ffb31a' : '#ff4f6d';
+}
+barLoop();
+
+// ---------- Weltraum-Schleim: wegwischen ----------
+let slimeLeft = 0, lastPt = null;
+function startSlime() { slimeLeft = 1800; $('slime').style.opacity = 1; $('slime').classList.add('on'); buzz([80, 40, 80]); }
+function stopSlime() { $('slime').classList.remove('on'); slimeLeft = 0; }
+$('slime').addEventListener('pointerdown', (e) => { lastPt = [e.clientX, e.clientY]; });
+$('slime').addEventListener('pointermove', (e) => {
+  if (!lastPt || !slimeLeft) return;
+  slimeLeft -= Math.hypot(e.clientX - lastPt[0], e.clientY - lastPt[1]);
+  lastPt = [e.clientX, e.clientY];
+  $('slime').style.opacity = Math.max(0.15, slimeLeft / 1800).toFixed(2);
+  if (slimeLeft <= 0) { stopSlime(); buzz(30); send({ t: 'slimeGone' }); }
+});
+for (const ev of ['pointerup', 'pointercancel']) $('slime').addEventListener(ev, () => { lastPt = null; });
+
+$('joinBtn').onclick = () => {
+  localStorage.setItem('fk_name', $('name').value.trim());
+  localStorage.setItem('crew_av', av);
+  joined = true;
+  sendJoin();
+  show('wait');
+  $('waitAvatar').textContent = AVATARS[av].e;
+  $('waitName').textContent = $('name').value.trim() || AVATARS[av].n;
+};
+$('startBtn').onclick = () => send({ t: 'start', tempo });
+$('menuBtn').onclick = () => send({ t: 'menu' });
+$('changeBtn').onclick = () => show('join');
+
+connect();
+</script>
+</body>
+</html>
