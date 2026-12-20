@@ -18,6 +18,8 @@ export async function preloadModels(chars) {
       scene.traverse((o) => {
         if (!o.isMesh) return;
         const old = o.material;
+        // Farbpaletten-Textur: scharfe Farbfelder, keine Mipmaps (sonst laufen die Farben ineinander)
+        if (old.map) { old.map.magFilter = THREE.NearestFilter; old.map.minFilter = THREE.NearestFilter; old.map.generateMipmaps = false; old.map.needsUpdate = true; }
         o.material = new THREE.MeshLambertMaterial({ color: old.color, map: old.map, vertexColors: !!o.geometry.attributes.color });
       });
       cache.set(c.model, { scene });
