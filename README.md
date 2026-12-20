@@ -13,6 +13,9 @@ mit eigenen Figuren (Funki, Pieks, Frosti, Hopsi, Flausch, Brummi).
 - `public/games/games.json` – Liste der Spiele. Neues Spiel = neuer Ordner unter
   `public/games/<id>/` mit `index.html` (Fernseher) und `controller.html` (Handy) + Eintrag hier.
 - `public/games/kart/` – FlexoKart (Three.js, Split-Screen bis 4 Spieler, CPU-Fahrer).
+- `public/games/insel/` – Flexo Inselhüpfer (2D-Canvas): Würfel-Brettspiel auf einer Inselkarte plus
+  5 Minispiele (Schüttel-Rakete, Tipp-Wettlauf, Kipp-Murmel, Reaktions-Duell, Schatztaucher), auch einzeln.
+  Tastatur am TV zum Testen: K = Tastaturspieler, Enter = Inselspiel, 1–5 = Minispiel, Leertaste = Aktion.
 - `deploy/setup-vm.sh` – Ersteinrichtung der Kiosk-VM (Debian 13, cage + Chromium).
 - `deploy/update.sh` – neue Version in der VM einspielen.
 

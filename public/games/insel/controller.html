@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b1b3a">
+<title>Flexo Inselhüpfer – Controller</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  html, body { margin: 0; height: 100%; background: #1b1b3a; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  .screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 12px); text-align: center; }
+  .screen.on { display: flex; }
+  .scroll { justify-content: flex-start; overflow-y: auto; touch-action: pan-y; }
+  h1 { font-size: 30px; margin: 4px 0; letter-spacing: 1px; color: #ffd23f; text-shadow: 3px 3px 0 #ff4f8b; }
+  h2 { font-size: 30px; margin: 0; color: #ffd23f; }
+  .muted { opacity: .8; font-size: 17px; max-width: 420px; }
+  input { touch-action: auto; user-select: text; -webkit-user-select: text; font-size: 22px; padding: 10px 14px; border-radius: 14px; border: 0; width: min(320px, 90vw); text-align: center; }
+  .chars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: min(360px, 92vw); }
+  .char { background: #2c2c5a; border: 4px solid transparent; border-radius: 18px; padding: 8px 4px; font-size: 15px; font-weight: 700; }
+  .char span { display: block; font-size: 38px; }
+  .char.sel { border-color: #ffd23f; background: #3d3d7a; }
+  button { font: inherit; color: inherit; }
+  .big { font-size: 24px; font-weight: 800; border: 0; border-radius: 20px; padding: 14px 30px; background: #ffd23f; color: #1b1b3a; box-shadow: 0 6px 0 #c79a00; }
+  .big:active, .opt:active, .tile:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.4); }
+  .ghost { background: #3d3d7a; color: #fff; box-shadow: 0 6px 0 #22224a; font-size: 18px; padding: 10px 22px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .seg button { border: 0; border-radius: 14px; padding: 10px 16px; background: #2c2c5a; font-size: 18px; font-weight: 800; }
+  .seg button.sel { background: #ffd23f; color: #1b1b3a; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(420px, 94vw); }
+  .tile { border: 0; border-radius: 18px; padding: 12px 6px; background: #2e86ff; font-weight: 800; font-size: 16px; box-shadow: 0 6px 0 rgba(0,0,0,.35); }
+  .tile span { display: block; font-size: 34px; }
+  .tile.last { outline: 4px solid #ffd23f; }
+  #bigEmoji { font-size: 96px; line-height: 1; }
+  /* Würfel */
+  #dice { width: 190px; height: 190px; border-radius: 40px; border: 0; background: #fff; color: #1b1b3a; font-size: 120px; box-shadow: 0 10px 0 #b5b5c8; }
+  #dice.wobble { animation: wob .25s infinite; }
+  @keyframes wob { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+  .opt { border: 0; border-radius: 22px; padding: 16px; width: min(380px, 92vw); background: #2e86ff; box-shadow: 0 6px 0 rgba(0,0,0,.35); font-size: 24px; font-weight: 900; }
+  .opt small { display: block; font-size: 15px; font-weight: 600; opacity: .9; }
+  /* Schütteln */
+  #meter { width: min(320px, 80vw); height: 34px; background: #2c2c5a; border-radius: 17px; overflow: hidden; }
+  #meterFill { height: 100%; width: 0; background: linear-gradient(90deg, #ffd23f, #ff4f8b); transition: width .1s; }
+  #shakeTap { width: 230px; height: 230px; border-radius: 50%; border: 0; background: #ff4f8b; font-size: 80px; box-shadow: 0 10px 0 #a3204f; }
+  #shakeTap:active { transform: translateY(6px); box-shadow: 0 4px 0 #a3204f; }
+  /* links/rechts */
+  #lr { flex-direction: row; gap: 14px; padding: 14px; }
+  #lr .pad { flex: 1; height: 82%; border: 0; border-radius: 30px; font-size: 64px; font-weight: 900; box-shadow: 0 8px 0 rgba(0,0,0,.4); touch-action: none; }
+  #padL { background: #2e86ff; } #padR { background: #ff9f1c; }
+  #lr .pad.hint { outline: 6px solid #ffd23f; }
+  #lrTitle { position: fixed; top: 10px; left: 0; right: 0; font-size: 20px; font-weight: 800; pointer-events: none; }
+  /* Kippen */
+  #stick { width: 240px; height: 240px; border-radius: 50%; background: #2c2c5a; border: 6px solid #3d3d7a; position: relative; touch-action: none; }
+  #knob { position: absolute; width: 90px; height: 90px; border-radius: 50%; background: #ffd23f; left: 75px; top: 75px; box-shadow: 0 6px 0 #c79a00; }
+  .small { font-size: 14px; padding: 6px 12px; border-radius: 10px; border: 0; background: #2c2c5a; }
+  /* Reaktion */
+  #hit { width: min(320px, 82vw); height: min(320px, 82vw); border-radius: 50%; border: 0; font-size: 38px; font-weight: 900; color: #fff; box-shadow: 0 10px 0 rgba(0,0,0,.4); touch-action: none; }
+  #hit.red { background: #e5484d; } #hit.green { background: #24c15a; } #hit.gray { background: #555577; }
+  /* Kisten */
+  #chestBox { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: min(380px, 94vw); }
+  #chestBox button { border: 0; border-radius: 20px; background: #8a5a2b; font-size: 48px; padding: 14px 0; box-shadow: 0 6px 0 #5a3a1b; }
+  #chestBox button b { display: block; font-size: 22px; }
+</style>
+</head>
+<body>
+
+<div class="screen on scroll" id="join">
+  <h1>INSELHÜPFER</h1>
+  <div class="muted">Wie heißt du?</div>
+  <input id="name" maxlength="12" placeholder="Dein Name" autocomplete="off">
+  <div class="muted">Wähle deine Figur:</div>
+  <div class="chars" id="chars"></div>
+  <button class="big" id="joinBtn">Mitspielen!</button>
+  <div class="muted" id="status"></div>
+</div>
+
+<div class="screen scroll" id="lobby">
+  <h1 id="lobbyHead">Hallo!</h1>
+  <button class="big" id="boardBtn">🏝️ Inselspiel starten</button>
+  <div class="row seg" id="rounds"></div>
+  <div class="muted" style="margin-top:6px">… oder ein Minispiel einzeln:</div>
+  <div class="tiles" id="miniTiles"></div>
+  <div class="row" style="margin-top:6px">
+    <button class="big ghost" id="changeBtn">Figur wechseln</button>
+    <button class="big ghost" id="menuBtn">Zum Menü</button>
+  </div>
+</div>
+
+<div class="screen" id="msg">
+  <div id="bigEmoji">🏝️</div>
+  <h2 id="msgTitle"></h2>
+  <div class="muted" id="msgText"></div>
+</div>
+
+<div class="screen" id="roll">
+  <h2 id="rollTitle">Du bist dran!</h2>
+  <div class="muted" id="rollText"></div>
+  <button id="dice" class="wobble">🎲</button>
+</div>
+
+<div class="screen" id="choose">
+  <h2 id="chooseTitle">Welcher Weg?</h2>
+  <div id="optBox" style="display:flex;flex-direction:column;gap:14px;align-items:center"></div>
+</div>
+
+<div class="screen" id="shake">
+  <h2 id="shakeTitle">Schütteln!</h2>
+  <div class="muted" id="shakeText"></div>
+  <div id="meter"><div id="meterFill"></div></div>
+  <button id="shakeTap">🚀</button>
+  <button class="small" id="shakePerm" style="display:none">Schüttelsensor erlauben</button>
+</div>
+
+<div class="screen" id="lr">
+  <div id="lrTitle">Abwechselnd tippen!</div>
+  <button class="pad" id="padL">L</button>
+  <button class="pad" id="padR">R</button>
+</div>
+
+<div class="screen" id="tilt">
+  <h2>Kippen!</h2>
+  <div class="muted" id="tiltText">Handy flach halten und neigen.</div>
+  <div id="stick"><div id="knob"></div></div>
+  <div class="row">
+    <button class="small" id="tiltPerm" style="display:none">Kippsensor erlauben</button>
+    <button class="small" id="invBtn">Richtung umdrehen</button>
+  </div>
+</div>
+
+<div class="screen" id="button">
+  <button id="hit" class="red">Warte …</button>
+</div>
+
+<div class="screen" id="chests">
+  <h2 id="chestTitle">Wähle eine Kiste</h2>
+  <div class="muted" id="chestText"></div>
+  <div id="chestBox"></div>
+</div>
+
+<div class="screen" id="end">
+  <div id="endEmoji" style="font-size:110px">🏆</div>
+  <h2 id="endTitle"></h2>
+  <div class="muted" id="endText"></div>
+  <button class="big" id="againBtn">Weiter</button>
+</div>
+
+<script type="module">
+import { CHARS } from '../kart/chars.js';
+
+const $ = (id) => document.getElementById(id);
+const show = (id) => { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); };
+let ws, myId = Number(sessionStorage.getItem('fk_id')) || 0;
+let joined = false, mode = null;
+let char = Math.min(Number(localStorage.getItem('fk_char') || 0), CHARS.length - 1);
+let rounds = Number(localStorage.getItem('insel_rounds') || 8);
+$('name').value = localStorage.getItem('fk_name') || '';
+
+CHARS.forEach((c, i) => {
+  const d = document.createElement('div');
+  d.className = 'char' + (i === char ? ' sel' : '');
+  const s = document.createElement('span'); s.textContent = c.emoji;
+  d.append(s, c.name);
+  d.onclick = () => { char = i; document.querySelectorAll('.char').forEach((e, j) => e.classList.toggle('sel', j === i)); };
+  $('chars').append(d);
+});
+
+function connect() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', role: 'controller', resumeId: myId || undefined }));
+  ws.onmessage = (e) => onMsg(JSON.parse(e.data));
+  ws.onclose = () => { $('status').textContent = 'Verbindung weg … versuche neu'; setTimeout(connect, 1000); };
+}
+function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+const act = (m) => send({ t: 'act', ...m });
+
+function onMsg(m) {
+  if (m.t === 'welcome') {
+    myId = m.id; sessionStorage.setItem('fk_id', myId);
+    if (m.game !== 'insel') { location.href = '/play'; return; }
+    $('status').textContent = m.displayOnline ? '' : 'Das Spiel auf dem Fernseher ist noch nicht offen.';
+    if (joined) sendJoin();
+  } else if (m.t === 'ui') applyUi(m);
+  else if (m.t === 'goto') location.href = m.controller;
+  else if (m.t === 'buzz') navigator.vibrate?.(m.ms || 120);
+  else if (m.t === 'displayGone') $('status').textContent = 'Fernseher getrennt …';
+}
+
+function sendJoin() { send({ t: 'join', name: $('name').value.trim() || CHARS[char].name, char }); }
+
+$('joinBtn').onclick = async () => {
+  localStorage.setItem('fk_name', $('name').value.trim());
+  localStorage.setItem('fk_char', char);
+  joined = true;
+  await askMotion();
+  sendJoin();
+  document.documentElement.requestFullscreen?.().catch(() => {});
+  try { await navigator.wakeLock?.request('screen'); } catch {}
+  showMsg({ emoji: CHARS[char].emoji, title: 'Du bist dabei!', text: 'Warte kurz …' });
+};
+$('changeBtn').onclick = () => { joined = false; send({ t: 'leaveLobby' }); show('join'); };
+$('menuBtn').onclick = () => send({ t: 'menu' });
+$('boardBtn').onclick = () => act({ a: 'start', game: 'board', rounds });
+$('againBtn').onclick = () => act({ a: 'again' });
+for (const r of [5, 8, 12]) {
+  const b = document.createElement('button');
+  b.textContent = `${r} Runden`;
+  b.onclick = () => { rounds = r; localStorage.setItem('insel_rounds', r); drawRounds(); };
+  $('rounds').append(b);
+}
+function drawRounds() { [...$('rounds').children].forEach((b) => b.classList.toggle('sel', b.textContent.startsWith(rounds + ' '))); }
+drawRounds();
+
+function showMsg(u) { $('bigEmoji').textContent = u.emoji || '🏝️'; $('msgTitle').textContent = u.title || ''; $('msgText').textContent = u.text || ''; show('msg'); }
+
+function applyUi(u) {
+  if (!joined) return;
+  mode = u.mode;
+  if (u.mode === 'lobby') {
+    $('lobbyHead').textContent = `${CHARS[char].emoji} ${$('name').value.trim() || CHARS[char].name}`;
+    const box = $('miniTiles'); box.innerHTML = '';
+    for (const m of u.minis) {
+      const b = document.createElement('button');
+      b.className = 'tile' + (m.id === u.last ? ' last' : '');
+      const s = document.createElement('span'); s.textContent = m.emoji;
+      b.append(s, m.name);
+      b.onclick = () => act({ a: 'start', game: 'mini', mini: m.id });
+      box.append(b);
+    }
+    show('lobby');
+  } else if (u.mode === 'msg') showMsg(u);
+  else if (u.mode === 'roll') {
+    $('rollTitle').textContent = u.title; $('rollText').textContent = u.text;
+    rolled = false; shakeWin = [];
+    show('roll');
+  } else if (u.mode === 'choose') {
+    $('chooseTitle').textContent = u.title;
+    const box = $('optBox'); box.innerHTML = '';
+    u.options.forEach((o, i) => {
+      const b = document.createElement('button'); b.className = 'opt';
+      if (i) b.style.background = '#ff9f1c';
+      b.textContent = `${o.emoji} ${o.label}`;
+      const s = document.createElement('small'); s.textContent = o.desc; b.append(s);
+      b.onclick = () => { act({ a: 'choose', i }); showMsg({ emoji: o.emoji, title: o.label, text: '' }); };
+      box.append(b);
+    });
+    show('choose');
+  } else if (u.mode === 'shake') {
+    $('shakeTitle').textContent = u.title; $('shakeText').textContent = u.text;
+    $('shakePerm').style.display = needPerm() ? '' : 'none';
+    shakeUnits = 0; show('shake');
+  } else if (u.mode === 'taplr') {
+    $('lrTitle').textContent = u.title || 'Abwechselnd tippen!';
+    lastSide = null; markLR(); show('lr');
+  } else if (u.mode === 'tilt') {
+    $('tiltPerm').style.display = needPerm() ? '' : 'none';
+    $('tiltText').textContent = motionOk ? 'Handy flach halten und neigen – oder den gelben Knopf ziehen.' : 'Zieh den gelben Knopf in die Richtung, in die die Murmel rollen soll.';
+    stick.x = stick.y = 0; drawKnob(0, 0); show('tilt');
+  } else if (u.mode === 'button') {
+    $('hit').className = u.color; $('hit').textContent = u.label; show('button');
+    if (u.color === 'green') navigator.vibrate?.(60);
+  } else if (u.mode === 'chests') {
+    $('chestTitle').textContent = u.title; $('chestText').textContent = u.text;
+    const box = $('chestBox'); box.innerHTML = '';
+    for (let i = 0; i < u.n; i++) {
+      const b = document.createElement('button');
+      b.textContent = '🧰';
+      const n = document.createElement('b'); n.textContent = i + 1; b.append(n);
+      b.onclick = () => act({ a: 'pick', i });
+      box.append(b);
+    }
+    show('chests');
+  } else if (u.mode === 'end') {
+    $('endEmoji').textContent = u.emoji; $('endTitle').textContent = u.title; $('endText').textContent = u.text;
+    show('end');
+  }
+}
+
+// ---------- Bewegungssensor (Schütteln und Kippen) -------------------------------
+// Braucht eine sichere Verbindung (HTTPS); ohne Sensor gibt es immer Knöpfe als Ersatz.
+// iOS meldet die Schwerkraft mit umgekehrtem Vorzeichen und will vorher um Erlaubnis gefragt werden.
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const permApi = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
+let motionOk = false, iosGranted = !permApi;
+const needPerm = () => permApi && !iosGranted && !motionOk && window.isSecureContext;
+async function askMotion() {
+  if (iosGranted || !window.isSecureContext) return;
+  try { iosGranted = (await DeviceMotionEvent.requestPermission()) === 'granted'; } catch {}
+}
+for (const id of ['shakePerm', 'tiltPerm']) $(id).onclick = async () => { await askMotion(); $(id).style.display = needPerm() ? '' : 'none'; };
+
+let shakeUnits = 0, shakeWin = [], rolled = false, lastMotion = 0;
+let tiltX = 0, tiltY = 0, invert = localStorage.getItem('insel_inv') === '1';
+$('invBtn').onclick = () => { invert = !invert; localStorage.setItem('insel_inv', invert ? '1' : '0'); };
+
+addEventListener('devicemotion', (e) => {
+  const g = e.accelerationIncludingGravity;
+  if (!g || g.x == null) return;
+  motionOk = true;
+  const now = performance.now();
+  const dt = Math.min(0.1, (now - (lastMotion || now)) / 1000); lastMotion = now;
+  // Schütteln: Beschleunigung ohne Schwerkraft
+  const a = e.acceleration && e.acceleration.x != null ? e.acceleration : null;
+  const mag = a ? Math.hypot(a.x, a.y, a.z) : Math.abs(Math.hypot(g.x, g.y, g.z) - 9.81);
+  const excess = Math.max(0, mag - 3);
+  if (mode === 'shake') shakeUnits += excess * dt;
+  if (mode === 'roll' && !rolled) {
+    shakeWin.push([now, excess * dt]);
+    shakeWin = shakeWin.filter(([t]) => now - t < 700);
+    if (shakeWin.reduce((s, [, v]) => s + v, 0) > 3) doRoll();
+  }
+  // Kippen: Richtung, in die die Murmel rollt (Bildschirm-Koordinaten, x rechts, y unten)
+  let dx = -g.x, dy = g.y;
+  if (isIOS) { dx = -dx; dy = -dy; }
+  if (invert) { dx = -dx; dy = -dy; }
+  const ang = (screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0;
+  let sx = dx, sy = dy;
+  if (ang === 90) { sx = -dy; sy = dx; } else if (ang === 270 || ang === -90) { sx = dy; sy = -dx; } else if (ang === 180) { sx = -dx; sy = -dy; }
+  const k = 1 / (9.81 * 0.4); // ca. 25° Neigung = volle Kraft
+  tiltX = Math.max(-1, Math.min(1, sx * k)); tiltY = Math.max(-1, Math.min(1, sy * k));
+});
+
+// Würfeln
+function doRoll() {
+  if (rolled || mode !== 'roll') return;
+  rolled = true; navigator.vibrate?.(80);
+  act({ a: 'roll' });
+  showMsg({ emoji: '🎲', title: 'Rollt …', text: 'Schau auf den Fernseher!' });
+}
+$('dice').onclick = doRoll;
+
+// Schüttel-Rakete: Knopf als Ersatz
+$('shakeTap').addEventListener('pointerdown', (e) => { e.preventDefault(); shakeUnits += 2; });
+let meter = 0;
+setInterval(() => {
+  if (mode !== 'shake') return;
+  const v = Math.min(4, shakeUnits);
+  meter = meter * 0.7 + v * 0.3;
+  $('meterFill').style.width = Math.min(100, meter * 50) + '%';
+  if (v > 0) act({ a: 'shake', v: Math.round(v * 100) / 100 });
+  shakeUnits = 0;
+}, 100);
+
+// Links/Rechts
+let lastSide = null;
+function markLR() { $('padL').classList.toggle('hint', lastSide !== 'L'); $('padR').classList.toggle('hint', lastSide !== 'R'); }
+for (const [id, s] of [['padL', 'L'], ['padR', 'R']]) {
+  $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); act({ a: 'tap', s }); lastSide = s; markLR(); });
+}
+
+// Joystick (Ersatz und Ergänzung zum Kippen)
+const stick = { x: 0, y: 0, active: false };
+function drawKnob(x, y) { $('knob').style.transform = `translate(${x * 75}px, ${y * 75}px)`; }
+function stickMove(e) {
+  const r = $('stick').getBoundingClientRect();
+  let x = (e.clientX - (r.left + r.width / 2)) / (r.width / 2 - 30);
+  let y = (e.clientY - (r.top + r.height / 2)) / (r.height / 2 - 30);
+  const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; }
+  stick.x = x; stick.y = y; drawKnob(x, y);
+}
+$('stick').addEventListener('pointerdown', (e) => { e.preventDefault(); stick.active = true; $('stick').setPointerCapture(e.pointerId); stickMove(e); });
+$('stick').addEventListener('pointermove', (e) => { if (stick.active) stickMove(e); });
+const stickUp = () => { stick.active = false; stick.x = stick.y = 0; drawKnob(0, 0); };
+$('stick').addEventListener('pointerup', stickUp);
+$('stick').addEventListener('pointercancel', stickUp);
+let lastTilt = '';
+setInterval(() => {
+  if (mode !== 'tilt') return;
+  const x = stick.active ? stick.x : tiltX, y = stick.active ? stick.y : tiltY;
+  if (!stick.active && motionOk) drawKnob(x, y);
+  const key = `${x.toFixed(2)}|${y.toFixed(2)}`;
+  if (key !== lastTilt) { lastTilt = key; act({ a: 'tilt', x: +x.toFixed(2), y: +y.toFixed(2) }); }
+}, 50);
+
+// Reaktion
+$('hit').addEventListener('pointerdown', (e) => { e.preventDefault(); act({ a: 'hit' }); });
+
+connect();
+</script>
+</body>
+</html>
