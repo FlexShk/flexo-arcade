@@ -77,7 +77,7 @@ UtmpIdentifier=tty1
 UtmpMode=user
 Environment=XDG_SESSION_TYPE=wayland
 ExecStartPre=/bin/sh -c 'for i in $(seq 1 30); do /usr/bin/node -e "require(\"http\").get(\"http://localhost:8080/info\",r=>process.exit(0)).on(\"error\",()=>process.exit(1))" && exit 0; sleep 1; done; exit 0'
-ExecStart=/usr/bin/cage -s -- /usr/bin/chromium --kiosk --ozone-platform=wayland \
+ExecStart=/usr/bin/cage -s -- /usr/bin/chromium --kiosk --lang=de --accept-lang=de-DE,de --ozone-platform=wayland \
   --noerrdialogs --disable-infobars --no-first-run --disable-translate \
   --disable-features=Translate,MediaRouter --autoplay-policy=no-user-gesture-required \
   --disable-session-crashed-bubble --password-store=basic \
@@ -88,6 +88,10 @@ RestartSec=3
 [Install]
 WantedBy=graphical.target
 U
+
+# Chromium-Richtlinien: keine Übersetzungs-Leiste u.ä. im Kiosk
+mkdir -p /etc/chromium/policies/managed
+printf '{\n  "TranslateEnabled": false,\n  "DefaultBrowserSettingEnabled": false,\n  "PromotionsEnabled": false\n}\n' > /etc/chromium/policies/managed/flexo-kiosk.json
 
 systemctl daemon-reload
 systemctl enable --now qemu-guest-agent || true
