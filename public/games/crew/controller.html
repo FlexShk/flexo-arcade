@@ -80,6 +80,7 @@
   <h1 id="waitName">Okto</h1>
   <div class="muted" id="waitText">Du bist an Bord! Warte auf die anderen.</div>
   <div class="tempos" id="tempos"></div>
+  <div class="tempos" id="wordsets"></div>
   <button class="big" id="startBtn">Abflug!</button>
   <button class="big small" id="menuBtn">Zum Menü</button>
   <button class="big small" id="changeBtn">Figur wechseln</button>
@@ -93,14 +94,14 @@
 <div id="slime">🟢 Weltraum-Schleim!<br>Schnell wegwischen!</div>
 
 <script type="module">
-import { AVATARS, TEMPI } from './crew.js';
+import { AVATARS, TEMPI, WORDSETS } from './crew.js';
 
 const $ = (id) => document.getElementById(id);
 const show = (id) => { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); };
 const buzz = (ms) => { if (navigator.vibrate) navigator.vibrate(ms); };
 
 let ws, myId = Number(sessionStorage.getItem('fk_id')) || 0;
-let joined = false, phase = 'lobby', tempo = 'normal';
+let joined = false, phase = 'lobby', tempo = 'normal', words = 'erw';
 let av = Number(localStorage.getItem('crew_av') || 0) % AVATARS.length;
 $('name').value = localStorage.getItem('fk_name') || '';
 
@@ -118,7 +119,16 @@ for (const [k, t] of Object.entries(TEMPI)) {
   b.onclick = () => { tempo = k; drawTempo(); send({ t: 'tempo', v: k }); };
   $('tempos').append(b);
 }
-function drawTempo() { for (const b of $('tempos').children) b.classList.toggle('sel', b.dataset.k === tempo); }
+for (const [k, n] of Object.entries(WORDSETS)) {
+  const b = document.createElement('button');
+  b.dataset.k = k; b.textContent = `${k === 'kids' ? '🧸' : '🧑‍🚀'} ${n}`;
+  b.onclick = () => { words = k; drawTempo(); send({ t: 'words', v: k }); };
+  $('wordsets').append(b);
+}
+function drawTempo() {
+  for (const b of $('tempos').children) b.classList.toggle('sel', b.dataset.k === tempo);
+  for (const b of $('wordsets').children) b.classList.toggle('sel', b.dataset.k === words);
+}
 
 function connect() {
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
@@ -159,7 +169,7 @@ function onMsg(m) {
 
 function applyState(m) {
   if (!joined) return;
-  phase = m.phase; tempo = m.tempo; drawTempo();
+  phase = m.phase; tempo = m.tempo; words = m.words || words; drawTempo();
   $('sec').textContent = `Sektor ${m.sector}`;
   if (phase === 'lobby' || phase === 'over') {
     stopSlime();
@@ -186,7 +196,7 @@ function buildPanel(list) {
   const box = $('panel'); box.textContent = '';
   // Breite Regler (4 Stufen) ans Ende, damit keine Lücken entstehen;
   // bleibt ein halbes Feld übrig, wird der letzte schmale Regler breit.
-  const isWide = (c) => c.type === 'select' && c.opts.length > 3;
+  const isWide = (c) => c.type === 'select' && (c.opts.length > 3 || c.opts.some((o) => o.length > 7));
   const halves = list.filter((c) => !isWide(c));
   const order = [...halves, ...list.filter(isWide)];
   const lastHalf = halves.length % 2 ? halves[halves.length - 1] : null;

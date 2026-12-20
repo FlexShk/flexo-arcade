@@ -14,3 +14,6 @@ export const TEMPI = {
   normal: { name: 'Normal', emoji: '🚀', base: 16 },
   turbo: { name: 'Turbo', emoji: '⚡', base: 11 },
 };
+
+// Begriffe: Technik-Sprache für Erwachsene oder Quatsch-Namen für Kinder
+export const WORDSETS = { erw: 'Erwachsene', kids: 'Kinder' };
