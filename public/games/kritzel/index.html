@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kritzel-Raten</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, "Segoe UI", Roboto, sans-serif; color: #fff; cursor: none;
+    background: radial-gradient(circle at 15% 10%, #3d3d9a 0, #1b1b3a 60%); }
+  #top { position: fixed; left: 3vh; right: 3vh; top: 2vh; height: 9vh; display: flex; align-items: center; gap: 3vh; }
+  #logo { font-size: 4.6vh; font-weight: 900; color: #ffd23f; text-shadow: .5vh .5vh 0 #ffb020; white-space: nowrap; }
+  #hint { flex: 1; text-align: center; font: 900 6vh ui-monospace, "DejaVu Sans Mono", monospace; letter-spacing: 1.6vh; white-space: nowrap; overflow: hidden; }
+  #turn { font-size: 2.8vh; opacity: .85; white-space: nowrap; text-align: right; }
+  #timer { width: 9vh; height: 9vh; border-radius: 50%; background: #ffd23f; color: #1b1b3a; font-size: 4.2vh; font-weight: 900;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 .6vh 0 #c79a00; }
+  #timer.hurry { background: #ff4f5e; color: #fff; box-shadow: 0 .6vh 0 #a02030; }
+  #board { position: fixed; left: 3vh; top: 13vh; width: 112vh; height: 84vh; background: #fff; border-radius: 2.4vh; overflow: hidden; box-shadow: 0 1.2vh 0 rgba(0,0,0,.35); }
+  #cv { width: 100%; height: 100%; display: block; }
+  #boardMsg { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 2vh;
+    background: rgba(27,27,58,.9); text-align: center; font-size: 5vh; font-weight: 900; padding: 4vh; }
+  #boardMsg.on { display: flex; }
+  #boardMsg .big { font-size: 9vh; color: #ffd23f; text-shadow: .6vh .6vh 0 #ffb020; }
+  #boardMsg .small { font-size: 3vh; font-weight: 700; opacity: .9; line-height: 1.5; }
+  #side { position: fixed; left: 118vh; right: 3vh; top: 13vh; bottom: 3vh; display: flex; flex-direction: column; gap: 2vh; }
+  #players { display: flex; flex-direction: column; gap: .9vh; }
+  .pl { display: flex; align-items: center; gap: 1.2vh; background: #2c2c5a; border-radius: 1.6vh; padding: .7vh 1.4vh; font-size: 2.9vh; font-weight: 800; border-left: 1vh solid #888; }
+  .pl .e { font-size: 3.6vh; width: 4.4vh; text-align: center; }
+  .pl .n { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl .s { color: #ffd23f; min-width: 7vh; text-align: right; }
+  .pl .tag { font-size: 3vh; width: 4vh; text-align: center; }
+  .pl.drawer { background: #4b3a8a; }
+  .pl.got { background: #1f6b45; }
+  .pl.off { opacity: .4; }
+  #feed { flex: 1; background: rgba(0,0,0,.25); border-radius: 1.6vh; padding: 1.2vh 1.6vh; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: .6vh; font-size: 2.6vh; }
+  #feed div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #feed .right { color: #6dff9e; font-weight: 800; }
+  #feed .close { color: #ffb020; font-weight: 800; }
+  #feed .info { color: #b9b9ff; font-style: italic; }
+  #feed b { color: #ffd23f; }
+
+  .overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; gap: 4vw; background: rgba(20,20,44,.94); }
+  .overlay.on { display: flex; }
+  .card { background: rgba(44,44,90,.95); border-radius: 4vh; padding: 3vh 3vw; text-align: center; box-shadow: 0 1.2vh 0 rgba(0,0,0,.35); }
+  .title { white-space: nowrap; font-size: 8vh; font-weight: 900; letter-spacing: .4vh; color: #ffd23f; text-shadow: .7vh .7vh 0 #ffb020; margin: 0 0 1vh; }
+  #qr { width: 32vh; height: 32vh; background: #fff; border-radius: 2vh; padding: 1vh; }
+  #url { font-size: 2.6vh; margin-top: 1vh; opacity: .9; }
+  #lobbyPlayers { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2vh; min-width: 60vh; margin-top: 2vh; }
+  #lobbyPlayers .pl { font-size: 2.8vh; text-align: left; }
+  #lobbyPlayers .pl.empty { opacity: .3; border-left-color: #555; }
+  #settings { margin-top: 2.4vh; font-size: 2.8vh; line-height: 1.7; }
+  #settings b { color: #ffd23f; }
+  .hint2 { font-size: 2.6vh; margin-top: 2vh; line-height: 1.5; opacity: .9; }
+  #rank { display: flex; flex-direction: column; gap: 1.2vh; min-width: 70vh; margin-top: 2vh; }
+  #rank .pl { font-size: 3.6vh; }
+  #rank .pl .e { font-size: 4.6vh; width: 6vh; }
+</style>
+</head>
+<body>
+<div id="top">
+  <div id="logo">🖍️ KRITZEL-RATEN</div>
+  <div id="hint"></div>
+  <div id="turn"></div>
+  <div id="timer">–</div>
+</div>
+<div id="board">
+  <canvas id="cv"></canvas>
+  <div id="boardMsg"></div>
+</div>
+<div id="side">
+  <div id="players"></div>
+  <div id="feed"></div>
+</div>
+
+<div class="overlay on" id="lobby">
+  <div class="card">
+    <div class="title">KRITZEL-RATEN</div>
+    <img id="qr" alt="QR-Code">
+    <div id="url"></div>
+  </div>
+  <div class="card">
+    <div style="font-size:4vh;font-weight:900">Spieler</div>
+    <div id="lobbyPlayers"></div>
+    <div id="settings"></div>
+    <div class="hint2">Einer malt auf dem Handy, alle anderen raten auf ihrem Handy.<br>
+      Je schneller geraten, desto mehr Punkte – auch für den Maler.<br>
+      3–8 Spieler. Einstellungen und Start am Handy.</div>
+  </div>
+</div>
+
+<div class="overlay" id="end">
+  <div class="card">
+    <div class="title">Siegerehrung</div>
+    <div id="rank"></div>
+    <div class="hint2">„Nochmal“ oder „Zum Menü“ am Handy.</div>
+  </div>
+</div>
+
+<script type="module" src="game.js"></script>
+</body>
+</html>

@@ -13,6 +13,8 @@ mit eigenen Figuren (Funki, Pieks, Frosti, Hopsi, Flausch, Brummi).
 - `public/games/games.json` – Liste der Spiele. Neues Spiel = neuer Ordner unter
   `public/games/<id>/` mit `index.html` (Fernseher) und `controller.html` (Handy) + Eintrag hier.
 - `public/games/kart/` – FlexoKart (Three.js, Split-Screen bis 4 Spieler, CPU-Fahrer).
+- `public/games/kritzel/` – Kritzel-Raten (3–8 Spieler, einer malt am Handy, die anderen raten).
+  Begriffe in `words.js`, neue Kategorien dort einfach anhängen.
 - `deploy/setup-vm.sh` – Ersteinrichtung der Kiosk-VM (Debian 13, cage + Chromium).
 - `deploy/update.sh` – neue Version in der VM einspielen.
 

@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b1b3a">
+<title>Kritzel-Raten</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; background: #1b1b3a; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; overscroll-behavior: none; }
+  .screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    padding: calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 10px); overflow-y: auto; }
+  .screen.on { display: flex; }
+  h1 { font-size: 32px; margin: 4px 0; letter-spacing: 1px; color: #ffd23f; text-shadow: 3px 3px 0 #ffb020; text-align: center; }
+  h2 { font-size: 22px; margin: 4px 0; text-align: center; }
+  input { user-select: text; -webkit-user-select: text; font-size: 22px; padding: 10px 14px; border-radius: 14px; border: 0; width: min(320px, 90vw); text-align: center; }
+  button { font: inherit; color: inherit; border: 0; }
+  .big { font-size: 24px; font-weight: 800; border-radius: 20px; padding: 13px 36px; background: #ffd23f; color: #1b1b3a; box-shadow: 0 6px 0 #c79a00; }
+  .big:active { transform: translateY(4px); box-shadow: 0 2px 0 #c79a00; }
+  .big:disabled { opacity: .4; }
+  .alt { background: #3d3d7a; color: #fff; box-shadow: 0 6px 0 #22224a; font-size: 17px; padding: 10px 22px; }
+  .alt:active { box-shadow: 0 2px 0 #22224a; }
+  .muted { opacity: .75; font-size: 15px; text-align: center; }
+  .avatars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; width: min(360px, 92vw); }
+  .av { background: #2c2c5a; border: 3px solid transparent; border-radius: 14px; font-size: 32px; padding: 6px 0; text-align: center; }
+  .av.sel { border-color: #ffd23f; background: #3d3d7a; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+  /* Lobby-Einstellungen */
+  .set { width: min(420px, 96vw); background: #2c2c5a; border-radius: 16px; padding: 8px 10px; }
+  .set .lbl { font-size: 13px; opacity: .8; margin: 2px 2px 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: #3d3d7a; border-radius: 12px; padding: 7px 10px; font-size: 15px; font-weight: 700; }
+  .chip.sel { background: #ffd23f; color: #1b1b3a; }
+  #catInfo { font-size: 13px; opacity: .8; margin-top: 6px; min-height: 16px; }
+  #me { font-size: 54px; line-height: 1; }
+
+  /* Malen */
+  #draw { justify-content: flex-start; padding: calc(env(safe-area-inset-top) + 6px) 6px calc(env(safe-area-inset-bottom) + 6px); gap: 6px; }
+  #drawTop { width: 100%; display: flex; align-items: center; gap: 8px; }
+  #drawWord { flex: 1; font-size: 22px; font-weight: 900; color: #ffd23f; text-align: center; line-height: 1.1; }
+  .timer { min-width: 46px; height: 46px; border-radius: 23px; background: #ffd23f; color: #1b1b3a; font-weight: 900; font-size: 20px; display: flex; align-items: center; justify-content: center; padding: 0 6px; }
+  .timer.hurry { background: #ff4f5e; color: #fff; }
+  #padWrap { flex: 0 1 auto; width: 100%; display: flex; align-items: center; justify-content: center; min-height: 0; height: min(75vw, calc(100% - 200px)); margin: auto 0 4px; }
+  #tools { margin-bottom: auto; }
+  #pad { background: #fff; border-radius: 10px; touch-action: none; display: block; }
+  #tools { width: 100%; display: flex; flex-direction: column; gap: 6px; }
+  #colors { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+  .col { aspect-ratio: 1; border-radius: 50%; border: 3px solid #1b1b3a; outline: 2px solid transparent; }
+  .col.sel { outline-color: #fff; }
+  #toolRow { display: flex; gap: 6px; }
+  .tool { flex: 1; background: #2c2c5a; border-radius: 12px; height: 46px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; }
+  .tool.sel { background: #ffd23f; color: #1b1b3a; }
+  .dot { background: currentColor; border-radius: 50%; display: inline-block; }
+  #drawInfo { font-size: 13px; opacity: .8; text-align: center; min-height: 15px; }
+  @media (orientation: landscape) and (max-height: 560px) {
+    #draw { flex-direction: row; flex-wrap: wrap; align-content: stretch; }
+    #drawTop { width: 100%; }
+    #padWrap { flex: 1; height: calc(100% - 56px); margin: 0; }
+    #tools { width: 210px; height: calc(100% - 56px); justify-content: center; margin: 0; }
+    #colors { grid-template-columns: repeat(4, 1fr); }
+    #toolRow { flex-wrap: wrap; }
+    .tool { flex: 1 0 28%; height: 40px; }
+  }
+
+  /* Raten */
+  #guess { justify-content: flex-start; gap: 10px; }
+  #guessTop { width: 100%; display: flex; align-items: center; gap: 10px; }
+  #guessWho { flex: 1; font-size: 17px; }
+  #hint { font: 900 26px ui-monospace, Menlo, Consolas, monospace; letter-spacing: 5px; text-align: center; word-break: break-word; margin: 6px 0; }
+  #typeBox { display: flex; gap: 8px; width: min(420px, 96vw); }
+  #typeBox input { flex: 1; width: auto; min-width: 0; text-align: left; }
+  #typeBox button { font-size: 20px; padding: 10px 16px; }
+  #fb { font-size: 18px; font-weight: 800; min-height: 24px; text-align: center; }
+  #fb.close { color: #ffb020; } #fb.wrong { color: #ff8a8a; }
+  #tries { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; width: min(420px, 96vw); }
+  #tries span { background: #2c2c5a; border-radius: 10px; padding: 4px 9px; font-size: 14px; opacity: .8; text-decoration: line-through; }
+  #opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: min(440px, 96vw); }
+  .opt { background: #3d3d7a; border-radius: 14px; padding: 12px 6px; font-size: 16px; font-weight: 800; min-height: 58px; box-shadow: 0 4px 0 #22224a; }
+  .opt:active { transform: translateY(3px); box-shadow: 0 1px 0 #22224a; }
+  .opt.wrong { background: #5a2c3a; opacity: .5; text-decoration: line-through; }
+  #opts.locked .opt { opacity: .5; }
+  #gotBox { display: none; flex-direction: column; align-items: center; gap: 6px; }
+  #gotBox.on { display: flex; }
+  .bigEmoji { font-size: 80px; line-height: 1; }
+  #rankList { width: min(380px, 94vw); display: flex; flex-direction: column; gap: 6px; }
+  #rankList div { background: #2c2c5a; border-radius: 12px; padding: 8px 12px; font-size: 18px; font-weight: 800; display: flex; gap: 10px; }
+  #rankList div span:nth-child(2) { flex: 1; }
+  #rankList div.me { background: #4b3a8a; }
+  .choice { width: min(360px, 92vw); font-size: 22px; padding: 16px; }
+</style>
+</head>
+<body>
+
+<div class="screen on" id="join">
+  <h1>🖍️ KRITZEL-RATEN</h1>
+  <div class="muted">Wie heißt du?</div>
+  <input id="name" maxlength="12" placeholder="Dein Name" autocomplete="off">
+  <div class="muted">Wähle dein Tier:</div>
+  <div class="avatars" id="avatars"></div>
+  <button class="big" id="joinBtn">Mitspielen!</button>
+  <div class="muted" id="joinStatus"></div>
+</div>
+
+<div class="screen" id="lobby">
+  <div id="me">🦊</div>
+  <h2 id="meName"></h2>
+  <div class="muted" id="lobbyText"></div>
+  <div class="set"><div class="lbl">Begriffe</div><div class="chips" id="setCat"></div><div id="catInfo"></div></div>
+  <div class="set"><div class="lbl">Jeder malt …</div><div class="chips" id="setRounds"></div></div>
+  <div class="set"><div class="lbl">Zeit pro Bild</div><div class="chips" id="setTime"></div></div>
+  <div class="set"><div class="lbl">Raten</div><div class="chips" id="setMode"></div></div>
+  <button class="big" id="startBtn">Spiel starten</button>
+  <div class="row">
+    <button class="big alt" id="menuBtn">Zum Menü</button>
+    <button class="big alt" id="changeBtn">Name/Tier ändern</button>
+  </div>
+</div>
+
+<div class="screen" id="choose">
+  <div class="bigEmoji">🖍️</div>
+  <h1>Du malst!</h1>
+  <div class="muted">Such dir einen Begriff aus – nur du siehst ihn.</div>
+  <div id="choices" style="display:flex;flex-direction:column;gap:12px;margin-top:8px"></div>
+  <div class="muted" id="chooseLeft"></div>
+</div>
+
+<div class="screen" id="draw">
+  <div id="drawTop">
+    <div class="timer" id="drawTimer">80</div>
+    <div id="drawWord"></div>
+    <button class="tool" id="skipBtn" style="flex:0 0 auto;padding:0 10px;font-size:14px;height:40px">Passe</button>
+  </div>
+  <div id="padWrap"><canvas id="pad"></canvas></div>
+  <div id="tools">
+    <div id="colors"></div>
+    <div id="toolRow">
+      <button class="tool" data-size="0"><span class="dot" style="width:8px;height:8px"></span></button>
+      <button class="tool" data-size="1"><span class="dot" style="width:14px;height:14px"></span></button>
+      <button class="tool" data-size="2"><span class="dot" style="width:22px;height:22px"></span></button>
+      <button class="tool" id="eraser">🧽</button>
+      <button class="tool" id="undo">↩️</button>
+      <button class="tool" id="clear">🗑️</button>
+    </div>
+    <div id="drawInfo"></div>
+  </div>
+</div>
+
+<div class="screen" id="guess">
+  <div id="guessTop">
+    <div class="timer" id="guessTimer">80</div>
+    <div id="guessWho"></div>
+    <div id="guessScore" style="font-weight:800;color:#ffd23f"></div>
+  </div>
+  <div class="muted">Schau auf den Fernseher und rate!</div>
+  <div id="hint"></div>
+  <div id="typeArea" style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%">
+    <form id="typeBox"><input id="guessIn" maxlength="60" placeholder="Was ist das?" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"><button class="big" type="submit">Raten</button></form>
+    <div id="fb"></div>
+    <div id="tries"></div>
+  </div>
+  <div id="opts"></div>
+  <div id="gotBox"><div class="bigEmoji">✅</div><h1>Richtig!</h1><div id="gotText" style="font-size:20px;font-weight:800"></div><div class="muted">Warte auf die anderen …</div></div>
+</div>
+
+<div class="screen" id="wait">
+  <div class="bigEmoji" id="waitEmoji">⏳</div>
+  <h1 id="waitTitle"></h1>
+  <div id="waitText" style="font-size:20px;text-align:center;font-weight:700"></div>
+  <div class="muted" id="waitSub"></div>
+</div>
+
+<div class="screen" id="end">
+  <div class="bigEmoji" id="endEmoji">🏆</div>
+  <h1 id="endTitle">Fertig!</h1>
+  <div id="rankList"></div>
+  <button class="big" id="againBtn">Nochmal</button>
+  <button class="big alt" id="menuBtn2">Zum Menü</button>
+</div>
+
+<script type="module">
+import { AVATARE, STIFTFARBEN, STIFTGROESSEN, RADIERER, BW, BH } from './shared.js';
+
+const $ = (id) => document.getElementById(id);
+const show = (id) => { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); if (id === 'draw') layoutPad(); };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+let ws, myId = Number(sessionStorage.getItem('fk_id')) || 0;
+let joined = false, st = null, screen = 'join';
+let char = Number(localStorage.getItem('kr_char') || Math.floor(Math.random() * AVATARE.length)) % AVATARE.length;
+$('name').value = localStorage.getItem('fk_name') || '';
+
+// ---------- Beitreten -------------------------------------------------------
+AVATARE.forEach((a, i) => {
+  const d = el('div', 'av' + (i === char ? ' sel' : ''), a);
+  d.onclick = () => { char = i; document.querySelectorAll('.av').forEach((e, j) => e.classList.toggle('sel', j === i)); };
+  $('avatars').append(d);
+});
+
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}`);
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', role: 'controller', resumeId: myId || undefined }));
+  ws.onmessage = (e) => onMsg(JSON.parse(e.data));
+  ws.onclose = () => { $('joinStatus').textContent = 'Verbindung weg … versuche neu'; setTimeout(connect, 1000); };
+}
+function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+function sendJoin() { send({ t: 'join', name: $('name').value.trim() || 'Kritzler', char }); }
+
+$('joinBtn').onclick = () => {
+  localStorage.setItem('fk_name', $('name').value.trim());
+  localStorage.setItem('kr_char', char);
+  joined = true;
+  sendJoin();
+  $('joinStatus').textContent = 'Verbinde mit dem Fernseher …';
+};
+$('changeBtn').onclick = () => { send({ t: 'leave' }); joined = false; st = null; go('join'); };
+$('startBtn').onclick = () => send({ t: 'start' });
+$('againBtn').onclick = () => send({ t: 'again' });
+$('menuBtn').onclick = $('menuBtn2').onclick = () => send({ t: 'menu' });
+
+function onMsg(m) {
+  if (m.t === 'welcome') {
+    myId = m.id; sessionStorage.setItem('fk_id', myId);
+    if (m.game !== 'kritzel') { location.href = '/play'; return; }
+    $('joinStatus').textContent = m.displayOnline ? '' : 'Das Spiel auf dem Fernseher ist noch nicht offen.';
+    if (joined) sendJoin();
+  } else if (m.t === 'displayGone') {
+    $('joinStatus').textContent = 'Fernseher getrennt …';
+  } else if (m.t === 'goto') {
+    location.href = m.controller;
+  } else if (m.t === 'full') {
+    joined = false; go('join');
+    $('joinStatus').textContent = 'Schon 8 Spieler – leider voll.';
+  } else if (m.t === 'buzz') {
+    if (navigator.vibrate) navigator.vibrate(m.ms || 120);
+  } else if (m.t === 'fb') {
+    feedback(m);
+  } else if (m.t === 'state') {
+    if (!joined) return;
+    applyState(m);
+  }
+}
+
+function go(id) { if (screen !== id) { screen = id; show(id); } }
+
+// ---------- Zustand vom Fernseher -------------------------------------------
+let lastTurnKey = '';
+function applyState(m) {
+  const prev = st;
+  st = m;
+  const turnKey = `${m.round}-${m.drawer && m.drawer.name}-${m.phase === 'draw' || m.phase === 'choose'}`;
+  const newTurn = turnKey !== lastTurnKey;
+  lastTurnKey = turnKey;
+
+  if (m.phase === 'lobby') return lobby(m, prev);
+  if (m.phase === 'end') return end(m);
+  if (m.phase === 'choose') {
+    if (m.role === 'draw') {
+      if (!prev || prev.phase !== 'choose' || newTurn) {
+        $('choices').textContent = '';
+        (m.choices || []).forEach((w, i) => { const b = el('button', 'big choice', w); b.onclick = () => send({ t: 'pick', i }); $('choices').append(b); });
+      }
+      $('chooseLeft').textContent = `Noch ${m.left} s – sonst wird gelost.`;
+      return go('choose');
+    }
+    return waitScreen(AVATARE[m.drawer?.char] || '🖍️', `${m.drawer?.name || ''} ist dran`, 'Gleich geht\'s los – schau auf den Fernseher!', `Du hast ${m.you.score} Punkte`);
+  }
+  if (m.phase === 'draw') {
+    if (m.role === 'draw') {
+      if (screen !== 'draw') { localStrokes = []; redrawPad(); }
+      $('drawWord').textContent = m.word;
+      timer($('drawTimer'), m.left);
+      $('drawInfo').textContent = m.guessers ? `${m.gotCount} von ${m.guessers} haben's erraten` : '';
+      return go('draw');
+    }
+    return guessScreen(m, newTurn || !prev || prev.phase !== 'draw');
+  }
+  if (m.phase === 'reveal') {
+    const pts = m.gotPts ? `+${m.gotPts} für dich! ` : '';
+    return waitScreen(m.gotPts ? '🎉' : '🖼️', m.word, m.revealText, `${pts}Du hast ${m.you.score} Punkte · Platz ${m.you.rank}`);
+  }
+}
+
+function timer(e, s) { e.textContent = s; e.classList.toggle('hurry', s <= 10); }
+
+function waitScreen(emoji, title, text, sub) {
+  $('waitEmoji').textContent = emoji; $('waitTitle').textContent = title;
+  $('waitText').textContent = text; $('waitSub').textContent = sub || '';
+  go('wait');
+}
+
+// ---------- Lobby -----------------------------------------------------------
+function chips(box, items, cur, key) {
+  box.textContent = '';
+  for (const [val, label] of items) {
+    const c = el('button', 'chip' + (val === cur ? ' sel' : ''), label);
+    c.onclick = () => send({ t: 'set', key, val });
+    box.append(c);
+  }
+}
+function lobby(m) {
+  $('me').textContent = AVATARE[m.you.char] || '🙂';
+  $('meName').textContent = m.you.name;
+  $('meName').style.color = m.you.color;
+  const enough = m.n >= m.min;
+  $('lobbyText').textContent = enough ? `${m.n} Spieler dabei${m.n < 3 ? ' – ab 3 macht es am meisten Spaß' : ''}` : 'Warte auf mehr Spieler …';
+  $('startBtn').disabled = !enough;
+  const s = m.settings;
+  chips($('setCat'), m.cats.map((k) => [k.id, `${k.emoji} ${k.name}`]), s.cat, 'cat');
+  $('catInfo').textContent = (m.cats.find((k) => k.id === s.cat) || {}).info || '';
+  chips($('setRounds'), m.opts.rounds.map((r) => [r, `${r}×`]), s.rounds, 'rounds');
+  chips($('setTime'), m.opts.time.map((t) => [t, `${t} s`]), s.time, 'time');
+  chips($('setMode'), [['tippen', '⌨️ Eintippen'], ['auswahl', '👆 Antwort wählen']], s.mode, 'mode');
+  go('lobby');
+}
+
+function end(m) {
+  $('rankList').textContent = '';
+  const medals = ['🥇', '🥈', '🥉'];
+  (m.ranking || []).forEach((r, i) => {
+    const d = el('div', r.name === m.you.name && r.char === m.you.char ? 'me' : '');
+    d.append(el('span', '', medals[i] || `${i + 1}.`), el('span', '', `${AVATARE[r.char] || ''} ${r.name}`), el('span', '', r.score));
+    $('rankList').append(d);
+  });
+  $('endEmoji').textContent = m.you.rank === 1 ? '🏆' : m.you.rank <= 3 ? '🎖️' : '🎨';
+  $('endTitle').textContent = m.you.rank === 1 ? 'Gewonnen!' : `Platz ${m.you.rank}`;
+  go('end');
+}
+
+// ---------- Raten -----------------------------------------------------------
+let tries = [], optKey = '';
+function guessScreen(m, fresh) {
+  if (fresh) { tries = []; renderTries(); $('fb').textContent = ''; $('guessIn').value = ''; optKey = ''; }
+  timer($('guessTimer'), m.left);
+  $('guessWho').textContent = `${AVATARE[m.drawer?.char] || ''} ${m.drawer?.name || ''} malt`;
+  $('guessScore').textContent = `${m.you.score} P`;
+  $('hint').textContent = m.got ? m.word : m.hint;
+  $('hint').style.color = m.got ? '#6dff9e' : '#fff';
+  $('gotBox').classList.toggle('on', !!m.got);
+  $('gotText').textContent = m.got ? `+${m.gotPts} Punkte` : '';
+  const choiceMode = !!m.options;
+  $('typeArea').style.display = !m.got && !choiceMode ? 'flex' : 'none';
+  $('opts').style.display = !m.got && choiceMode ? 'grid' : 'none';
+  if (choiceMode) {
+    const key = m.options.join('|') + '#' + (m.wrong || []).join(',');
+    if (key !== optKey) {
+      optKey = key;
+      $('opts').textContent = '';
+      m.options.forEach((o, i) => {
+        const b = el('button', 'opt' + ((m.wrong || []).includes(i) ? ' wrong' : ''), o);
+        b.onclick = () => { if (!$('opts').classList.contains('locked')) send({ t: 'choice', i }); };
+        $('opts').append(b);
+      });
+    }
+    if (m.lock > 0) {
+      $('opts').classList.add('locked');
+      clearTimeout(guessScreen.t);
+      guessScreen.t = setTimeout(() => $('opts').classList.remove('locked'), m.lock * 1000);
+    }
+  }
+  go('guess');
+  if (fresh && !choiceMode && !m.got && !matchMedia('(pointer: coarse)').matches) $('guessIn').focus();
+}
+$('typeBox').onsubmit = (e) => {
+  e.preventDefault();
+  const v = $('guessIn').value.trim();
+  if (!v) return;
+  send({ t: 'guess', text: v });
+  $('guessIn').value = '';
+  $('guessIn').focus();
+};
+function feedback(m) {
+  $('fb').className = m.kind;
+  $('fb').textContent = m.kind === 'close' ? `🔥 „${m.text}“ ist knapp dran!` : `„${m.text}“ ist es nicht`;
+  if (m.kind === 'wrong') { tries.push(m.text); renderTries(); }
+}
+function renderTries() {
+  $('tries').textContent = '';
+  for (const t of tries.slice(-12)) $('tries').append(el('span', '', t));
+}
+
+// ---------- Malen -----------------------------------------------------------
+const pad = $('pad'), pctx = pad.getContext('2d');
+let color = STIFTFARBEN[0], sizeIdx = 1, erasing = false;
+let localStrokes = [], curStroke = null, pending = [], padScale = 1;
+
+STIFTFARBEN.forEach((c, i) => {
+  const b = el('button', 'col' + (i === 0 ? ' sel' : ''));
+  b.style.background = c;
+  b.onclick = () => { color = c; erasing = false; updateTools(); };
+  $('colors').append(b);
+});
+document.querySelectorAll('[data-size]').forEach((b) => { b.onclick = () => { sizeIdx = Number(b.dataset.size); if (erasing) erasing = false; updateTools(); }; });
+$('eraser').onclick = () => { erasing = !erasing; updateTools(); };
+$('undo').onclick = () => { flush(); curStroke = null; localStrokes.pop(); redrawPad(); send({ t: 'd', a: 'u' }); };
+$('clear').onclick = () => { flush(); curStroke = null; localStrokes = []; redrawPad(); send({ t: 'd', a: 'c' }); };
+$('skipBtn').onclick = () => { if (confirmSkip()) send({ t: 'skip' }); };
+let skipArmed = 0;
+// zweimal tippen statt Dialog (Dialoge blockieren manche Handy-Browser)
+function confirmSkip() {
+  const t = Date.now();
+  if (t - skipArmed < 2500) { skipArmed = 0; $('skipBtn').textContent = 'Passe'; return true; }
+  skipArmed = t; $('skipBtn').textContent = 'Sicher?';
+  setTimeout(() => { if (skipArmed === t) { skipArmed = 0; $('skipBtn').textContent = 'Passe'; } }, 2500);
+  return false;
+}
+function updateTools() {
+  document.querySelectorAll('.col').forEach((b, i) => b.classList.toggle('sel', !erasing && STIFTFARBEN[i] === color));
+  document.querySelectorAll('[data-size]').forEach((b) => { b.classList.toggle('sel', !erasing && Number(b.dataset.size) === sizeIdx); b.style.color = color === '#ffffff' ? '#ccc' : color; });
+  $('eraser').classList.toggle('sel', erasing);
+}
+updateTools();
+
+function layoutPad() {
+  requestAnimationFrame(() => {
+    const r = $('padWrap').getBoundingClientRect();
+    let w = r.width, h = w * BH / BW;
+    if (h > r.height) { h = r.height; w = h * BW / BH; }
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    pad.style.width = w + 'px'; pad.style.height = h + 'px';
+    pad.width = Math.round(w * dpr); pad.height = Math.round(h * dpr);
+    padScale = pad.width / BW;
+    redrawPad();
+  });
+}
+addEventListener('resize', () => { if (screen === 'draw') layoutPad(); });
+
+function redrawPad() {
+  pctx.setTransform(1, 0, 0, 1, 0, 0);
+  pctx.fillStyle = '#fff'; pctx.fillRect(0, 0, pad.width, pad.height);
+  pctx.setTransform(padScale, 0, 0, padScale, 0, 0);
+  for (const s of localStrokes) strokeSeg(s, 0);
+}
+function strokeSeg(s, from) {
+  const p = s.p;
+  pctx.strokeStyle = s.c; pctx.fillStyle = s.c; pctx.lineWidth = s.w; pctx.lineCap = 'round'; pctx.lineJoin = 'round';
+  if (p.length === 2 && from === 0) { pctx.beginPath(); pctx.arc(p[0], p[1], s.w / 2, 0, Math.PI * 2); pctx.fill(); return; }
+  const start = Math.max(0, from - 2);
+  pctx.beginPath(); pctx.moveTo(p[start], p[start + 1]);
+  for (let i = start + 2; i < p.length; i += 2) pctx.lineTo(p[i], p[i + 1]);
+  pctx.stroke();
+}
+function toBoard(e) {
+  const r = pad.getBoundingClientRect();
+  return [Math.round((e.clientX - r.left) / r.width * BW), Math.round((e.clientY - r.top) / r.height * BH)];
+}
+let activePointer = null;
+pad.addEventListener('pointerdown', (e) => {
+  if (activePointer !== null) return;
+  activePointer = e.pointerId;
+  pad.setPointerCapture(e.pointerId);
+  const [x, y] = toBoard(e);
+  const c = erasing ? RADIERER.c : color, w = erasing ? RADIERER.w : STIFTGROESSEN[sizeIdx];
+  curStroke = { c, w, p: [x, y] };
+  localStrokes.push(curStroke);
+  strokeSeg(curStroke, 0);
+  send({ t: 'd', a: 's', c, w, p: [x, y] });
+  e.preventDefault();
+});
+pad.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== activePointer || !curStroke) return;
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  const from = curStroke.p.length;
+  for (const ev of (evs.length ? evs : [e])) {
+    const [x, y] = toBoard(ev);
+    const n = curStroke.p.length;
+    if (Math.abs(x - curStroke.p[n - 2]) + Math.abs(y - curStroke.p[n - 1]) < 3) continue;
+    curStroke.p.push(x, y); pending.push(x, y);
+  }
+  if (curStroke.p.length > from) strokeSeg(curStroke, from);
+  e.preventDefault();
+});
+const up = (e) => { if (e.pointerId !== activePointer) return; activePointer = null; flush(); curStroke = null; };
+pad.addEventListener('pointerup', up);
+pad.addEventListener('pointercancel', up);
+function flush() { if (pending.length) { send({ t: 'd', a: 'm', p: pending }); pending = []; } }
+setInterval(flush, 40); // etwa 25 Pakete pro Sekunde – flüssig am Fernseher, wenig Last
+
+connect();
+</script>
+</body>
+</html>
