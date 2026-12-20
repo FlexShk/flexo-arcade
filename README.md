@@ -13,6 +13,7 @@ mit eigenen Figuren (Funki, Pieks, Frosti, Hopsi, Flausch, Brummi).
 - `public/games/games.json` – Liste der Spiele. Neues Spiel = neuer Ordner unter
   `public/games/<id>/` mit `index.html` (Fernseher) und `controller.html` (Handy) + Eintrag hier.
 - `public/games/kart/` – FlexoKart (Three.js, Split-Screen bis 4 Spieler, CPU-Fahrer).
+- `public/games/pizza/` – Pizza-Chaos (2D-Canvas, kooperativ: Teig, Belag, Ofen, Lieferung, 1–4 Köche).
 - `deploy/setup-vm.sh` – Ersteinrichtung der Kiosk-VM (Debian 13, cage + Chromium).
 - `deploy/update.sh` – neue Version in der VM einspielen.
 
