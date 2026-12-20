@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b1b3a">
+<title>FlexoKart – Controller</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: none; }
+  html, body { margin: 0; height: 100%; background: #1b1b3a; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  .screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom); }
+  .screen.on { display: flex; }
+  h1 { font-size: 34px; margin: 6px 0 4px; letter-spacing: 2px; color: #ffd23f; text-shadow: 3px 3px 0 #ff4f8b; }
+  input { touch-action: auto; user-select: text; -webkit-user-select: text; font-size: 22px; padding: 10px 14px; border-radius: 14px; border: 0; width: min(320px, 90vw); text-align: center; margin: 8px 0; }
+  .chars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; width: min(360px, 92vw); }
+  .char { background: #2c2c5a; border: 4px solid transparent; border-radius: 18px; padding: 8px 4px; text-align: center; font-size: 15px; font-weight: 700; }
+  .char span { display: block; font-size: 40px; }
+  .char.sel { border-color: #ffd23f; background: #3d3d7a; }
+  .big { font-size: 26px; font-weight: 800; border: 0; border-radius: 20px; padding: 14px 40px; background: #ffd23f; color: #1b1b3a; margin-top: 10px; box-shadow: 0 6px 0 #c79a00; }
+  .big:active { transform: translateY(4px); box-shadow: 0 2px 0 #c79a00; }
+  .muted { opacity: .75; font-size: 16px; text-align: center; }
+  #waitAvatar { font-size: 90px; }
+
+  /* Fahr-Controller (am besten quer halten) */
+  #drive { flex-direction: row; padding: 0; align-items: stretch; }
+  #drive .side { flex: 1; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 14px; }
+  .pad { border: 0; border-radius: 24px; color: #fff; font-size: 44px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  .pad.down { filter: brightness(1.4); transform: scale(.96); }
+  #left, #right { width: 42%; height: 70%; background: #3d3d7a; }
+  #gas { width: 46%; height: 70%; background: #23b85a; font-size: 30px; }
+  #brake { width: 26%; height: 40%; background: #d6455d; font-size: 20px; }
+  #item { width: 22vmin; height: 22vmin; border-radius: 50%; background: #2c2c5a; border: 5px solid #ffd23f; font-size: 12vmin; }
+  #item.empty { border-color: #555; opacity: .5; }
+  #hud { position: fixed; top: 6px; left: 0; right: 0; text-align: center; font-size: 18px; font-weight: 800; pointer-events: none; }
+  #tiltBtn, #autoBtn { position: fixed; top: 6px; font-size: 13px; padding: 6px 10px; border-radius: 10px; border: 0; background: #2c2c5a; color: #fff; }
+  #tiltBtn { left: 8px; } #autoBtn { right: 8px; }
+  #tiltBtn.on, #autoBtn.on { background: #ffd23f; color: #1b1b3a; }
+  #steerBar { position: fixed; bottom: 6px; left: 25%; width: 50%; height: 8px; background: #2c2c5a; border-radius: 4px; display: none; }
+  #steerDot { position: absolute; top: -4px; width: 16px; height: 16px; border-radius: 50%; background: #ffd23f; left: calc(50% - 8px); }
+  #rotate { display: none; }
+  @media (orientation: landscape) and (max-height: 520px) {
+    #join h1, #wait h1 { font-size: 24px; margin: 2px 0; }
+    .chars { grid-template-columns: repeat(6, 1fr); width: min(720px, 96vw); gap: 8px; margin: 6px 0; }
+    .char span { font-size: 30px; }
+    input { font-size: 18px; padding: 6px 12px; margin: 4px 0; }
+    .big { font-size: 20px; padding: 8px 30px; margin-top: 4px; }
+    #waitAvatar { font-size: 56px; }
+  }
+  @media (orientation: portrait) { #drive.on ~ #rotate { display: block; position: fixed; bottom: 10px; left: 0; right: 0; text-align: center; font-size: 14px; opacity: .7; } }
+</style>
+</head>
+<body>
+
+<div class="screen on" id="join">
+  <h1>FLEXOKART</h1>
+  <div class="muted">Wie heißt du?</div>
+  <input id="name" maxlength="12" placeholder="Dein Name" autocomplete="off">
+  <div class="muted">Wähle deinen Flitzer:</div>
+  <div class="chars" id="chars"></div>
+  <button class="big" id="joinBtn">Mitfahren!</button>
+  <div class="muted" id="joinStatus"></div>
+</div>
+
+<div class="screen" id="wait">
+  <div id="waitAvatar">🦊</div>
+  <h1 id="waitName">Funki</h1>
+  <div class="muted" id="waitText">Du bist dabei! Halte das Handy quer.</div>
+  <button class="big" id="startBtn">Rennen starten</button>
+  <button class="big" id="menuBtn" style="background:#3d3d7a;color:#fff;box-shadow:0 6px 0 #22224a;font-size:18px;padding:10px 24px">Zum Menü</button>
+  <button class="big" id="changeBtn" style="background:#3d3d7a;color:#fff;box-shadow:0 6px 0 #22224a;font-size:18px;padding:10px 24px">Figur wechseln</button>
+</div>
+
+<div class="screen" id="drive">
+  <div class="side" id="leftSide">
+    <button class="pad" id="left">◀</button>
+    <button class="pad" id="right">▶</button>
+  </div>
+  <div class="side">
+    <button class="pad" id="item">·</button>
+    <div style="display:flex;flex-direction:column;gap:12px;width:60%;height:100%;align-items:center;justify-content:center">
+      <button class="pad" id="gas" style="width:100%">GAS</button>
+      <button class="pad" id="brake" style="width:60%">BREMSE</button>
+    </div>
+  </div>
+  <div id="hud"></div>
+  <button id="tiltBtn">Kippen: aus</button>
+  <button id="autoBtn">Auto-Gas: aus</button>
+  <div id="steerBar"><div id="steerDot"></div></div>
+</div>
+<div id="rotate">Tipp: Handy quer halten 🔄</div>
+
+<script type="module">
+import { CHARS, ITEMS } from './chars.js';
+
+const $ = (id) => document.getElementById(id);
+const show = (id) => { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); };
+
+let ws, myId = Number(sessionStorage.getItem('fk_id')) || 0;
+let joined = false;
+let char = Number(localStorage.getItem('fk_char') || 0);
+$('name').value = localStorage.getItem('fk_name') || '';
+
+// Figurenauswahl
+CHARS.forEach((c, i) => {
+  const d = document.createElement('div');
+  d.className = 'char' + (i === char ? ' sel' : '');
+  d.innerHTML = `<span>${c.emoji}</span>`;
+  d.append(c.name);
+  d.style.borderBottomColor = c.kart;
+  d.onclick = () => { char = i; document.querySelectorAll('.char').forEach((e, j) => e.classList.toggle('sel', j === i)); };
+  $('chars').append(d);
+});
+
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}`);
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', role: 'controller', resumeId: myId || undefined }));
+  ws.onmessage = (e) => onMsg(JSON.parse(e.data));
+  ws.onclose = () => { $('joinStatus').textContent = 'Verbindung weg … versuche neu'; setTimeout(connect, 1000); };
+}
+function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+
+function onMsg(m) {
+  if (m.t === 'welcome') {
+    myId = m.id; sessionStorage.setItem('fk_id', myId);
+    if (m.game !== 'kart') { location.href = '/play'; return; }
+    $('joinStatus').textContent = m.displayOnline ? '' : 'Das Spiel auf dem Fernseher ist noch nicht offen.';
+    if (joined) sendJoin();
+  } else if (m.t === 'displayGone') {
+    $('joinStatus').textContent = 'Fernseher getrennt …';
+  } else if (m.t === 'state') {
+    applyState(m);
+  } else if (m.t === 'goto') {
+    location.href = m.controller;
+  } else if (m.t === 'buzz') {
+    if (navigator.vibrate) navigator.vibrate(m.ms || 120);
+  }
+}
+
+function sendJoin() {
+  send({ t: 'join', name: $('name').value.trim() || CHARS[char].name, char });
+}
+
+$('joinBtn').onclick = () => {
+  localStorage.setItem('fk_name', $('name').value.trim());
+  localStorage.setItem('fk_char', char);
+  joined = true;
+  if (tiltPossible && !tilt) setTilt(true); // Kippen standardmäßig an, wenn möglich
+  sendJoin();
+  $('waitAvatar').textContent = CHARS[char].emoji;
+  $('waitName').textContent = $('name').value.trim() || CHARS[char].name;
+  show('wait');
+  // Vollbild hilft gegen versehentliches Scrollen
+  document.documentElement.requestFullscreen?.().catch(() => {});
+};
+$('changeBtn').onclick = () => { joined = false; send({ t: 'leaveLobby' }); show('join'); };
+$('startBtn').onclick = () => send({ t: 'start' });
+$('menuBtn').onclick = () => send({ t: 'menu' });
+
+// ---- Fahren ---------------------------------------------------------
+const input = { s: 0, g: 0, b: 0 };
+const held = { left: false, right: false, gas: false, brake: false };
+let tilt = false, tiltSteer = 0, autoGas = false;
+
+function bindPad(id, key) {
+  const el = $(id);
+  const down = (e) => { e.preventDefault(); held[key] = true; el.classList.add('down'); };
+  const up = (e) => { e.preventDefault(); held[key] = false; el.classList.remove('down'); };
+  el.addEventListener('pointerdown', down);
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('pointerleave', up);
+}
+bindPad('left', 'left'); bindPad('right', 'right'); bindPad('gas', 'gas'); bindPad('brake', 'brake');
+$('item').addEventListener('pointerdown', (e) => { e.preventDefault(); send({ t: 'item' }); });
+
+$('autoBtn').onclick = () => {
+  autoGas = !autoGas;
+  $('autoBtn').classList.toggle('on', autoGas);
+  $('autoBtn').textContent = 'Auto-Gas: ' + (autoGas ? 'an' : 'aus');
+};
+
+// Kippsteuerung (wie ein Lenkrad): braucht eine sichere Verbindung (HTTPS).
+// Wir lesen die Schwerkraft entlang der langen Handy-Seite – das klappt egal wie flach das Handy gehalten wird.
+const tiltPossible = window.isSecureContext && 'DeviceMotionEvent' in window;
+const isIOS = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
+if (!tiltPossible) $('tiltBtn').style.display = 'none';
+async function setTilt(on) {
+  if (on && isIOS) {
+    try { if (await DeviceMotionEvent.requestPermission() !== 'granted') on = false; } catch { on = false; }
+  }
+  tilt = on;
+  $('tiltBtn').classList.toggle('on', tilt);
+  $('tiltBtn').textContent = 'Kippen: ' + (tilt ? 'an' : 'aus');
+  $('leftSide').style.visibility = tilt ? 'hidden' : 'visible';
+  $('steerBar').style.display = tilt ? 'block' : 'none';
+}
+$('tiltBtn').onclick = () => setTilt(!tilt);
+window.addEventListener('devicemotion', (e) => {
+  const a = e.accelerationIncludingGravity;
+  if (!a || a.y == null) return;
+  const angle = (screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0;
+  let v = angle === 90 ? a.y : (angle === 270 || angle === -90) ? -a.y : a.x;
+  if (isIOS) v = -v;                     // iOS meldet die Schwerkraft mit umgekehrtem Vorzeichen
+  let s = v / 9.81 / 0.5;                // ca. 30° Neigung = voller Einschlag
+  if (Math.abs(s) < 0.06) s = 0;         // kleine tote Zone in der Mitte
+  tiltSteer = Math.max(-1, Math.min(1, s));
+});
+
+let last = '';
+setInterval(() => {
+  if (!joined) return;
+  input.s = tilt ? tiltSteer : (held.right ? 1 : 0) - (held.left ? 1 : 0);
+  input.g = (held.gas || autoGas) && !held.brake ? 1 : 0;
+  input.b = held.brake ? 1 : 0;
+  if (tilt) $('steerDot').style.left = `calc(${50 + input.s * 50}% - 8px)`;
+  const key = `${input.s.toFixed(2)}|${input.g}|${input.b}`;
+  if (key !== last) { last = key; send({ t: 'in', ...input }); }
+}, 33);
+// zur Sicherheit regelmäßig den Zustand schicken
+setInterval(() => { if (joined) send({ t: 'in', ...input }); }, 500);
+
+function applyState(m) {
+  if (!joined) return;
+  if (m.phase === 'lobby' || m.phase === 'results') {
+    show('wait');
+    $('waitText').textContent = m.phase === 'results' ? `Ziel! Platz ${m.place}` : 'Du bist dabei! Halte das Handy quer.';
+    $('startBtn').textContent = m.phase === 'results' ? 'Nochmal!' : 'Rennen starten';
+  } else {
+    show('drive');
+    const it = m.item ? ITEMS[m.item] : null;
+    $('item').textContent = it ? it.emoji : '·';
+    $('item').classList.toggle('empty', !it);
+    $('hud').textContent = m.phase === 'countdown' ? 'Gleich geht\'s los …'
+      : m.finished ? `Ziel! Platz ${m.place}` : `Platz ${m.place}  ·  Runde ${m.lap}/${m.laps}`;
+  }
+}
+
+connect();
+</script>
+</body>
+</html>

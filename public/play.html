@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b1b3a">
+<title>Flexo Arcade</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; min-height: 100%; background: #1b1b3a; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; padding: 16px; gap: 14px; }
+  h1 { font-size: 30px; margin: 6px 0 0; color: #ffd23f; text-shadow: 3px 3px 0 #ff4f8b; letter-spacing: 1px; }
+  #status { opacity: .75; font-size: 15px; text-align: center; min-height: 18px; }
+  .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; width: min(640px, 100%); }
+  button { border: 0; border-radius: 20px; padding: 16px 10px; color: #fff; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; box-shadow: 0 6px 0 rgba(0,0,0,.35); }
+  button:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  button .e { font-size: 48px; }
+  button .n { font-size: 20px; font-weight: 900; }
+  button .d { font-size: 13px; opacity: .85; }
+  button:disabled { opacity: .35; }
+</style>
+</head>
+<body>
+<h1>FLEXO ARCADE</h1>
+<div id="status">Verbinde …</div>
+<div class="games" id="games"></div>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+let ws, myId = Number(sessionStorage.getItem('fk_id')) || 0;
+const games = await (await fetch('/games/games.json')).json();
+for (const g of games) {
+  const b = document.createElement('button');
+  b.style.background = `linear-gradient(160deg, ${g.color}, #2c2c5a 80%)`;
+  b.disabled = !!g.soon;
+  for (const [cls, txt] of [['e', g.emoji], ['n', g.name], ['d', g.desc]]) { const s = document.createElement('span'); s.className = cls; s.textContent = txt; b.append(s); }
+  b.onclick = () => ws && ws.readyState === 1 && ws.send(JSON.stringify({ t: 'launch', game: g.id }));
+  $('games').append(b);
+}
+function connect() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', role: 'controller', resumeId: myId || undefined }));
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.t === 'welcome') {
+      myId = m.id; sessionStorage.setItem('fk_id', myId);
+      const g = games.find((x) => x.id === m.game);
+      if (g) { location.href = g.controller; return; }
+      $('status').textContent = m.displayOnline ? 'Wähle ein Spiel – es startet am Fernseher.' : 'Der Fernseher ist noch nicht bereit …';
+    }
+    if (m.t === 'goto' && m.controller !== '/play') location.href = m.controller;
+  };
+  ws.onclose = () => { $('status').textContent = 'Verbindung weg … versuche neu'; setTimeout(connect, 1000); };
+}
+connect();
+</script>
+</body>
+</html>

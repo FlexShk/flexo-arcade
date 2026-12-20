@@ -1,0 +1,10 @@
+{
+  "name": "flexokart",
+  "version": "0.1.0",
+  "description": "FlexoKart – eigenes Fun-Kart-Rennspiel, Handys als Controller",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "qrcode": "^1.5.4", "three": "^0.180.0", "ws": "^8.18.0" },
+  "license": "UNLICENSED",
+  "private": true
+}

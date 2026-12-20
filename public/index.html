@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flexo Arcade</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, "Segoe UI", Roboto, sans-serif; color: #fff; cursor: none;
+    background: radial-gradient(circle at 20% 20%, #3d3d9a 0, #1b1b3a 60%); }
+  .wrap { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; }
+  h1 { margin: 0; font-size: 10vh; font-weight: 900; letter-spacing: .5vh; color: #ffd23f; text-shadow: .7vh .7vh 0 #ff4f8b; }
+  .tiles { display: flex; gap: 3vw; }
+  .tile { width: 24vw; height: 34vh; border-radius: 3vh; background: #2c2c5a; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1vh; border: .8vh solid transparent; transition: transform .15s, border-color .15s; box-shadow: 0 1.2vh 0 rgba(0,0,0,.3); }
+  .tile .e { font-size: 13vh; }
+  .tile .n { font-size: 4.5vh; font-weight: 900; }
+  .tile .d { font-size: 2.3vh; opacity: .8; text-align: center; padding: 0 2vh; }
+  .tile.sel { transform: scale(1.08); border-color: #ffd23f; }
+  .tile.soon { opacity: .4; }
+  .bottom { display: flex; align-items: center; gap: 3vw; background: rgba(0,0,0,.25); border-radius: 3vh; padding: 2vh 3vw; }
+  #qr { width: 20vh; height: 20vh; background: #fff; border-radius: 2vh; padding: .8vh; }
+  .info { font-size: 3vh; line-height: 1.5; }
+  .info b { color: #ffd23f; }
+  #count { font-size: 3.4vh; font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>FLEXO ARCADE</h1>
+  <div class="tiles" id="tiles"></div>
+  <div class="bottom">
+    <img id="qr" alt="QR-Code">
+    <div class="info">
+      <div>📱 QR-Code scannen oder <b id="url"></b> öffnen</div>
+      <div>und dann am Handy ein Spiel antippen.</div>
+      <div id="count">Noch kein Handy verbunden</div>
+    </div>
+  </div>
+</div>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+let games = [], sel = 0, ws;
+
+async function init() {
+  games = await (await fetch('/games/games.json')).json();
+  const box = $('tiles');
+  games.forEach((g, i) => {
+    const t = document.createElement('div');
+    t.className = 'tile' + (g.soon ? ' soon' : '');
+    t.style.background = `linear-gradient(160deg, ${g.color}, #2c2c5a 70%)`;
+    const e = document.createElement('div'); e.className = 'e'; e.textContent = g.emoji;
+    const n = document.createElement('div'); n.className = 'n'; n.textContent = g.name;
+    const d = document.createElement('div'); d.className = 'd'; d.textContent = g.desc;
+    t.append(e, n, d);
+    box.append(t);
+  });
+  draw();
+  let base = location.origin;
+  try {
+    const info = await (await fetch('/info')).json();
+    const local = /^(localhost|127\.|\[::1\])/.test(location.hostname);
+    const host = local ? info.lanHost : location.hostname;
+    if (info.publicUrl) base = info.publicUrl;
+    else if (info.httpsPort) base = `https://${host}:${info.httpsPort}`; // HTTPS: Neigungssensor am Handy
+    else if (local) base = info.lan;
+  } catch {}
+  const url = base.replace(/\/$/, '') + '/play';
+  $('qr').src = '/qr.svg?u=' + encodeURIComponent(url);
+  $('url').textContent = url.replace(/^http:\/\//, '');
+  connect();
+}
+function draw() { [...$('tiles').children].forEach((t, i) => t.classList.toggle('sel', i === sel)); }
+function move(d) { sel = (sel + d + games.length) % games.length; draw(); }
+function launch() { const g = games[sel]; if (g && !g.soon && ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'launch', game: g.id })); }
+
+function connect() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', role: 'display', game: null }));
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.t === 'goto' && m.display !== '/') location.href = m.display;
+    if (m.t === 'count') $('count').textContent = m.n ? `${m.n} Handy${m.n > 1 ? 's' : ''} verbunden` : 'Noch kein Handy verbunden';
+  };
+  ws.onclose = () => setTimeout(connect, 1000);
+}
+
+// Tastatur und Gamepad
+addEventListener('keydown', (e) => {
+  if (e.code === 'ArrowRight') move(1);
+  if (e.code === 'ArrowLeft') move(-1);
+  if (e.code === 'Enter' || e.code === 'Space') launch();
+});
+const prev = {};
+setInterval(() => {
+  for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) {
+    if (!gp) continue;
+    const p = prev[gp.index] || {};
+    const x = gp.axes[0] || 0;
+    const now = { r: x > 0.5 || gp.buttons[15]?.pressed, l: x < -0.5 || gp.buttons[14]?.pressed, a: gp.buttons[0]?.pressed || gp.buttons[9]?.pressed };
+    if (now.r && !p.r) move(1);
+    if (now.l && !p.l) move(-1);
+    if (now.a && !p.a) launch();
+    prev[gp.index] = now;
+  }
+}, 50);
+init();
+</script>
+</body>
+</html>
