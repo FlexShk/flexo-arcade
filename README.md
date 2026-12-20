@@ -13,6 +13,8 @@ mit eigenen Figuren (Funki, Pieks, Frosti, Hopsi, Flausch, Brummi).
 - `public/games/games.json` – Liste der Spiele. Neues Spiel = neuer Ordner unter
   `public/games/<id>/` mit `index.html` (Fernseher) und `controller.html` (Handy) + Eintrag hier.
 - `public/games/kart/` – FlexoKart (Three.js, Split-Screen bis 4 Spieler, CPU-Fahrer).
+- `public/games/quiz/` – Flexo Quiz, Quizshow mit Gewinnleiter für 1–8 Spieler. Fragen stehen in
+  `fragen.json` (erste Antwort = richtig, `stufe` 1–3, optional `bild` als Emoji oder Bildpfad und `info`).
 - `deploy/setup-vm.sh` – Ersteinrichtung der Kiosk-VM (Debian 13, cage + Chromium).
 - `deploy/update.sh` – neue Version in der VM einspielen.
 

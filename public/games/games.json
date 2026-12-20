@@ -1,6 +1,7 @@
 [
   { "id": "kart", "name": "FlexoKart", "emoji": "🏎️", "color": "#ff4f8b",
     "desc": "Fun-Kart-Rennen für 1–4 Spieler", "display": "/games/kart/", "controller": "/games/kart/controller.html" },
-  { "id": "bald1", "name": "Bald mehr …", "emoji": "🎲", "color": "#2e86ff", "desc": "Das nächste Spiel bauen wir noch", "soon": true },
+  { "id": "quiz", "name": "Flexo Quiz", "emoji": "🏆", "color": "#ff9a1f",
+    "desc": "Quizshow für 1–8 Spieler", "display": "/games/quiz/", "controller": "/games/quiz/controller.html" },
   { "id": "bald2", "name": "Bald mehr …", "emoji": "⚽", "color": "#3ccf4e", "desc": "Platz für eine weitere Idee", "soon": true }
 ]

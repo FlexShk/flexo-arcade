@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b1b3a">
+<title>Flexo Quiz – Handy</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; background: #1b1b3a; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  body { touch-action: manipulation; }
+  .screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    padding: calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 12px); }
+  .screen.on { display: flex; }
+  h1 { font-size: 32px; margin: 0; letter-spacing: 1px; color: #fff; text-shadow: 3px 3px 0 #ff4f8b; }
+  h1 b { color: #ffd23f; }
+  h2 { margin: 0; font-size: 26px; text-align: center; }
+  .muted { opacity: .75; font-size: 15px; text-align: center; }
+  input { user-select: text; -webkit-user-select: text; font-size: 22px; padding: 10px 14px; border-radius: 14px; border: 0; width: min(320px, 90vw); text-align: center; }
+  .avs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: min(360px, 94vw); }
+  .avb { border: 4px solid transparent; border-radius: 18px; padding: 6px 2px; text-align: center; font-size: 13px; font-weight: 700; background: #2c2c5a; color: #fff; }
+  .avb span { display: block; font-size: 36px; }
+  .avb.sel { border-color: #ffd23f; }
+  .big { font-size: 24px; font-weight: 900; border: 0; border-radius: 20px; padding: 14px 36px; background: #ffd23f; color: #1b1b3a; box-shadow: 0 6px 0 #c79a00; }
+  .big:active { transform: translateY(4px); box-shadow: 0 2px 0 #c79a00; }
+  .sec { background: #3d3d7a; color: #fff; box-shadow: 0 6px 0 #22224a; font-size: 17px; padding: 10px 22px; }
+  .modes { display: flex; gap: 8px; }
+  .modes button { border: 3px solid transparent; border-radius: 16px; background: #2c2c5a; color: #fff; font: inherit; font-weight: 800; padding: 10px 12px; font-size: 15px; }
+  .modes button span { display: block; font-size: 28px; }
+  .modes button.sel { border-color: #ffd23f; background: #3d3d7a; }
+  .me { font-size: 84px; line-height: 1; width: 120px; height: 120px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 5px solid #fff; }
+  .stand { font-size: 20px; font-weight: 800; }
+  .stand b { color: #ffd23f; }
+
+  /* Antworten */
+  #play { justify-content: flex-start; gap: 10px; }
+  .bar { width: 100%; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 15px; }
+  #time { font-size: 22px; font-weight: 900; color: #ffd23f; min-width: 40px; text-align: right; }
+  #pq { font-size: 17px; font-weight: 700; text-align: center; background: rgba(255,255,255,.08); border-radius: 14px; padding: 8px 10px; width: 100%; }
+  .grid { flex: 1; width: 100%; display: grid; grid-template-rows: repeat(4, 1fr); gap: 10px; min-height: 0; }
+  .ab { border: 0; border-radius: 22px; color: #fff; font: inherit; display: flex; align-items: center; gap: 12px; padding: 6px 14px; text-align: left;
+    box-shadow: 0 6px 0 rgba(0,0,0,.35); font-size: 19px; font-weight: 800; transition: opacity .2s, transform .1s; }
+  .ab:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  .ab .l { flex: none; width: 52px; height: 52px; border-radius: 50%; background: rgba(255,255,255,.25); display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 900; }
+  .ab .t { flex: 1; line-height: 1.15; }
+  .ab .pct { font-size: 18px; font-weight: 900; background: rgba(0,0,0,.3); border-radius: 10px; padding: 2px 8px; }
+  .ab.gone { opacity: .15; pointer-events: none; }
+  .ab.hidden { visibility: hidden; }
+  .jokers { display: flex; gap: 8px; width: 100%; }
+  .jk { flex: 1; border: 0; border-radius: 16px; background: #2c2c5a; color: #fff; font: inherit; font-size: 13px; font-weight: 800; padding: 6px 2px; border: 3px solid #ffd23f; }
+  .jk span { display: block; font-size: 24px; }
+  .jk:disabled { opacity: .3; border-color: #555; }
+  .jk.on { background: #ffd23f; color: #1b1b3a; opacity: 1; }
+  #passBtn { width: 100%; border: 0; border-radius: 16px; background: #d6455d; color: #fff; font: inherit; font-weight: 900; font-size: 17px; padding: 10px; box-shadow: 0 5px 0 #8f2236; }
+
+  #bigEmoji { font-size: 96px; line-height: 1; }
+  #msgTitle { font-size: 30px; font-weight: 900; text-align: center; }
+  #msgText { font-size: 18px; text-align: center; opacity: .9; max-width: 340px; }
+  .pick { font-size: 22px; font-weight: 900; padding: 10px 18px; border-radius: 16px; }
+</style>
+</head>
+<body>
+
+<div class="screen on" id="join">
+  <h1>FLEXO <b>QUIZ</b></h1>
+  <div class="muted">Wie heißt du?</div>
+  <input id="name" maxlength="12" placeholder="Dein Name" autocomplete="off">
+  <div class="muted">Wähle deine Figur:</div>
+  <div class="avs" id="avs"></div>
+  <button class="big" id="joinBtn">Mitspielen!</button>
+  <div class="muted" id="joinStatus"></div>
+</div>
+
+<div class="screen" id="lobby">
+  <div class="me" id="lMe"></div>
+  <h2 id="lName"></h2>
+  <div class="muted">Fragen für:</div>
+  <div class="modes" id="modes"></div>
+  <div class="muted" id="lInfo"></div>
+  <button class="big" id="startBtn">Quiz starten</button>
+  <div style="display:flex;gap:10px">
+    <button class="big sec" id="changeBtn">Figur wechseln</button>
+    <button class="big sec" id="menuBtn">Zum Menü</button>
+  </div>
+</div>
+
+<div class="screen" id="play">
+  <div class="bar"><span id="pNo"></span><span id="pStand"></span><span id="time"></span></div>
+  <div id="pq"></div>
+  <div class="grid" id="grid"></div>
+  <div class="jokers" id="jokers"></div>
+  <button id="passBtn">🛑 Passen – stehen bleiben</button>
+</div>
+
+<div class="screen" id="msg">
+  <div id="bigEmoji"></div>
+  <div id="msgTitle"></div>
+  <div id="msgPick"></div>
+  <div id="msgText"></div>
+  <button class="big" id="nextBtn" style="display:none">Weiter ▶</button>
+  <div id="finalBtns" style="display:none;flex-direction:column;gap:12px;align-items:center">
+    <button class="big" id="againBtn">Nochmal!</button>
+    <button class="big sec" id="menuBtn2">Zum Menü</button>
+  </div>
+</div>
+
+<script type="module">
+import { AVATARS, LETTERS, COLORS, MODES, JOKERS, fmt } from './common.js';
+
+const $ = (id) => document.getElementById(id);
+const show = (id) => { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); };
+let ws, myId = Number(sessionStorage.getItem('fk_id')) || 0;
+let joined = false, st = null, timerEnd = 0;
+let av = Number(localStorage.getItem('fq_av') || 0) % AVATARS.length;
+$('name').value = localStorage.getItem('fk_name') || '';
+
+AVATARS.forEach((a, i) => {
+  const b = document.createElement('button');
+  b.className = 'avb' + (i === av ? ' sel' : '');
+  const s = document.createElement('span'); s.textContent = a.emoji;
+  b.append(s, a.name);
+  b.style.borderBottomColor = a.color;
+  b.onclick = () => { av = i; document.querySelectorAll('.avb').forEach((e, j) => e.classList.toggle('sel', j === i)); };
+  $('avs').append(b);
+});
+for (const [k, m] of Object.entries(MODES)) {
+  const b = document.createElement('button');
+  b.dataset.m = k;
+  const s = document.createElement('span'); s.textContent = m.emoji;
+  b.append(s, m.name);
+  b.onclick = () => send({ t: 'mode', m: k });
+  $('modes').append(b);
+}
+for (const [k, j] of Object.entries(JOKERS)) {
+  const b = document.createElement('button');
+  b.className = 'jk'; b.dataset.j = k;
+  const s = document.createElement('span'); s.textContent = j.emoji;
+  b.append(s, j.name);
+  b.onclick = () => send({ t: 'joker', j: k });
+  $('jokers').append(b);
+}
+for (let i = 0; i < 4; i++) {
+  const b = document.createElement('button');
+  b.className = 'ab'; b.style.background = COLORS[i];
+  b.innerHTML = `<span class="l">${LETTERS[i]}</span><span class="t"></span><span class="pct" style="display:none"></span>`;
+  b.onclick = () => send({ t: 'answer', a: i });
+  $('grid').append(b);
+}
+
+function connect() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', role: 'controller', resumeId: myId || undefined }));
+  ws.onmessage = (e) => onMsg(JSON.parse(e.data));
+  ws.onclose = () => { $('joinStatus').textContent = 'Verbindung weg … versuche neu'; setTimeout(connect, 1000); };
+}
+function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+
+function onMsg(m) {
+  if (m.t === 'welcome') {
+    myId = m.id; sessionStorage.setItem('fk_id', myId);
+    if (m.game !== 'quiz') { location.href = '/play'; return; }
+    $('joinStatus').textContent = m.displayOnline ? '' : 'Das Quiz am Fernseher ist noch nicht offen.';
+    if (joined) sendJoin();
+  } else if (m.t === 'displayGone') {
+    $('joinStatus').textContent = 'Fernseher getrennt …';
+  } else if (m.t === 'goto') {
+    location.href = m.controller;
+  } else if (m.t === 'buzz') {
+    if (navigator.vibrate) navigator.vibrate(m.ms || 120);
+  } else if (m.t === 'state') {
+    if (m.full) { joined = false; show('join'); $('joinStatus').textContent = 'Schon 8 Spieler dabei – leider voll.'; return; }
+    if (joined) apply(m);
+  }
+}
+function sendJoin() { send({ t: 'join', name: $('name').value.trim() || AVATARS[av].name, char: av }); }
+
+$('joinBtn').onclick = () => {
+  localStorage.setItem('fk_name', $('name').value.trim());
+  localStorage.setItem('fq_av', av);
+  joined = true;
+  sendJoin();
+  document.documentElement.requestFullscreen?.().catch(() => {});
+};
+$('changeBtn').onclick = () => { joined = false; send({ t: 'leaveLobby' }); show('join'); };
+$('startBtn').onclick = () => send({ t: 'start' });
+$('againBtn').onclick = () => send({ t: 'start' });
+$('menuBtn').onclick = $('menuBtn2').onclick = () => send({ t: 'menu' });
+$('nextBtn').onclick = () => send({ t: 'next' });
+$('passBtn').onclick = () => send({ t: 'answer', a: 'pass' });
+
+function msg(emoji, title, text, pick) {
+  show('msg');
+  $('bigEmoji').textContent = emoji;
+  $('msgTitle').textContent = title;
+  $('msgText').textContent = text || '';
+  const p = $('msgPick'); p.textContent = ''; p.className = ''; p.style.background = '';
+  if (pick) { p.className = 'pick'; p.textContent = pick.text; p.style.background = pick.color || '#3d3d7a'; }
+  $('nextBtn').style.display = 'none';
+  $('finalBtns').style.display = 'none';
+}
+const pickOf = (s) => s.answer === 'pass' ? { text: '🛑 Gepasst' } : s.answer != null && s.answers ? { text: `${LETTERS[s.answer]}: ${s.answers[s.answer]}`, color: COLORS[s.answer] } : null;
+
+function apply(s) {
+  st = s;
+  const me = AVATARS[s.av] || AVATARS[0];
+  const stand = `Stand: ${fmt(s.value)} Taler`;
+  if (s.phase === 'lobby') {
+    show('lobby');
+    $('lMe').textContent = me.emoji; $('lMe').style.background = me.color;
+    $('lName').textContent = s.name;
+    document.querySelectorAll('#modes button').forEach((b) => b.classList.toggle('sel', b.dataset.m === s.mode));
+    $('lInfo').textContent = `${s.players} Spieler dabei`;
+    return;
+  }
+  if (s.phase === 'final') {
+    msg(['🏆', '🥈', '🥉'][s.place - 1] || '🎉', `Platz ${s.place}!`, `${fmt(s.value)} Taler · ${s.right} von ${s.total} richtig`);
+    $('finalBtns').style.display = 'flex';
+    return;
+  }
+  if (s.phase === 'intro') { msg(me.emoji, `Frage ${s.q} von ${s.total}`, stand + ' · Schau auf den Fernseher!'); return; }
+  if (s.phase === 'question' && s.answer === null) {
+    show('play');
+    $('pNo').textContent = `Frage ${s.q}/${s.total}`;
+    $('pStand').textContent = `${me.emoji} ${fmt(s.value)}`;
+    $('pq').textContent = s.question || '';
+    const btns = $('grid').children;
+    for (let i = 0; i < 4; i++) {
+      const b = btns[i];
+      const txt = s.answers && s.answers[i];
+      b.classList.toggle('hidden', txt == null);
+      b.classList.toggle('gone', s.removed.includes(i));
+      b.disabled = !s.open || s.removed.includes(i);
+      b.querySelector('.t').textContent = txt || '';
+      const pct = b.querySelector('.pct');
+      pct.style.display = s.crowd ? '' : 'none';
+      pct.textContent = s.crowd ? s.crowd[i] + ' %' : '';
+    }
+    for (const b of $('jokers').children) {
+      const k = b.dataset.j;
+      b.disabled = !s.open || !s.jokers[k];
+      b.classList.toggle('on', k === 'chute' && s.chute);
+    }
+    $('passBtn').disabled = !s.open;
+    $('passBtn').style.opacity = s.open ? 1 : .4;
+    timerEnd = s.open ? Date.now() + s.left : 0;
+    return;
+  }
+  if (s.phase === 'question' || s.phase === 'suspense') {
+    msg('🔒', s.answer === 'pass' ? 'Gepasst!' : s.answer === null ? 'Zeit um!' : 'Eingeloggt!', s.answer === 'pass' ? 'Du bleibst auf deiner Stufe. Schau, ob es richtig gewesen wäre …' : (s.chute ? '🪂 Dein Fallschirm ist offen. ' : '') + 'Daumen drücken … schau auf den Fernseher!', pickOf(s));
+    return;
+  }
+  if (s.phase === 'reveal') {
+    const right = s.answers ? `Richtig war ${LETTERS[s.correct]}: ${s.answers[s.correct]}` : '';
+    if (s.result === 'right') msg('🎉', 'Richtig!', `${right}\nDu bist jetzt bei ${fmt(s.value)} Taler.`);
+    else if (s.result === 'wrong') msg(s.fell ? '⬇️' : '😬', 'Leider falsch', `${right}\n${s.chute ? '🪂 Der Fallschirm hat dich gerettet! ' : s.fell ? 'Du fällst zurück auf die sichere Stufe. ' : ''}${stand}`);
+    else msg('🛑', 'Gepasst', `${right}\n${stand}`);
+    $('msgText').style.whiteSpace = 'pre-line';
+    $('nextBtn').style.display = '';
+  }
+}
+
+// eigener Countdown auf dem Handy
+setInterval(() => {
+  if (!st || st.phase !== 'question' || !timerEnd) { $('time').textContent = ''; return; }
+  $('time').textContent = Math.max(0, Math.ceil((timerEnd - Date.now()) / 1000)) + ' s';
+}, 250);
+
+connect();
+</script>
+</body>
+</html>
