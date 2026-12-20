@@ -1,6 +1,7 @@
 """Vorschaubilder einer FlexoKart-Figur (Cycles, CPU, ohne GPU lauffähig).
 
-    python3 tools/blender/render_preview.py tools/blender/strizzi.blend out_prefix [klein]
+    python3 tools/blender/render_preview.py tools/blender/blend/fuchs.blend out_prefix [klein]
+    (Umgebungsvariable VIEWS=vorne,seite wählt Ansichten)
 
 Rendert drei Ansichten (vorne schräg, hinten schräg, Seite) mit Toon-artiger
 Beleuchtung und schwarzer Umrisslinie (umgedrehte Hülle, wie im Spiel geplant).
@@ -107,7 +108,10 @@ views = {
     "hinten": (215, 18, 10.5),
     "seite": (90, 6, 10),
 }
+only = os.environ.get("VIEWS")
 for name, (az, el, dist) in views.items():
+    if only and name not in only.split(","):
+        continue
     a, e = math.radians(az), math.radians(el)
     # vorne = -Y
     d = Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
