@@ -154,6 +154,8 @@ wss.on('connection', (ws) => {
         for (const [id, c] of controllers) {
           if (c.player) send(display, { t: 'join', id, ...c.player });
         }
+        // Handys sagen, dass der Fernseher (wieder) da ist
+        for (const c of controllers.values()) send(c, { t: 'displayBack', game: currentGame });
       } else {
         ws.role = 'controller';
         ws.id = msg.resumeId && !controllers.has(msg.resumeId) ? msg.resumeId : nextId++;

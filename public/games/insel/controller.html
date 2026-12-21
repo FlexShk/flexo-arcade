@@ -176,6 +176,7 @@ function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
 const act = (m) => send({ t: 'act', ...m });
 
 function onMsg(m) {
+  if (m.t === 'displayBack') { if (m.game && m.game !== 'insel') location.href = '/play'; else $('status').textContent = ''; return; }
   if (m.t === 'welcome') {
     myId = m.id; sessionStorage.setItem('fk_id', myId);
     if (m.game !== 'insel') { location.href = '/play'; return; }
@@ -377,6 +378,15 @@ setInterval(() => {
 $('hit').addEventListener('pointerdown', (e) => { e.preventDefault(); act({ a: 'hit' }); });
 
 connect();
+</script>
+<button id="fxBack" style="position:fixed;top:8px;left:8px;z-index:9999;border:0;border-radius:18px;padding:6px 14px;font:600 14px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45)">‹ Menü</button>
+<script>
+// Immer sichtbarer Zurück-Knopf: schickt alle (Fernseher + Handys) ins Startmenü, klappt auch ohne Fernseher
+document.getElementById('fxBack').onclick = () => {
+  const w = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
+  w.onopen = () => w.send(JSON.stringify({ t: 'menu' }));
+  setTimeout(() => { location.href = '/play'; }, 600);
+};
 </script>
 </body>
 </html>

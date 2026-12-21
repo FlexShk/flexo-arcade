@@ -61,6 +61,7 @@ function connect() {
       if (g) { location.href = g.controller; return; }
       $('status').textContent = m.displayOnline ? 'Wähle ein Spiel – es startet am Fernseher.' : 'Der Fernseher ist noch nicht bereit …';
     }
+    if (m.t === 'displayBack') $('status').textContent = 'Wähle ein Spiel – es startet am Fernseher.';
     if (m.t === 'goto' && m.controller !== '/play') location.href = m.controller;
   };
   ws.onclose = () => { $('status').textContent = 'Verbindung weg … versuche neu'; setTimeout(connect, 1000); };
