@@ -11,7 +11,7 @@ if [ ! -d "$SRC/node_modules" ]; then
   (cd "$SRC" && npm ci --omit=dev --no-audit --no-fund)
 fi
 
-cp -a "$SRC/server.js" "$SRC/package.json" "$APP/"
+cp -a "$SRC/server.js" "$SRC/licht.js" "$SRC/package.json" "$APP/"
 rm -rf "$APP/public" && cp -a "$SRC/public" "$APP/"
 rm -rf "$APP/node_modules" && cp -a "$SRC/node_modules" "$APP/"
 

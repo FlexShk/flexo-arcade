@@ -34,6 +34,9 @@ function connect() {
   ws.onclose = () => setTimeout(connect, 1000);
 }
 const wsSend = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
+// Ambilight (LED-Leiste), Server drosselt und leitet an Home Assistant weiter
+const licht = (m) => wsSend({ t: 'licht', ...m });
+let lichtEng = false;
 function sendTo(to, msg) { if (typeof to === 'number') wsSend({ ...msg, to }); }
 function buzz(id, ms = 80) { sendTo(id, { t: 'buzz', ms }); }
 function buzzStation(station, ms) { for (const p of players.values()) if (p.stations.includes(station)) buzz(p.id, ms); }
@@ -155,9 +158,11 @@ function deliver(ride) {
     o.react = '😠'; o.reactT = 2.5; wrong++;
     addFx('liefer', 'Falsche Pizza!', '#ffb0a0');
     buzzStation('liefer', 300);
+    licht({ aktion: 'blitz', rgb: [255, 0, 0] });
     return;
   }
   o.state = 'done'; o.reactT = 2.5; served++;
+  licht({ aktion: 'blitz', rgb: [0, 255, 60] });
   if (q === 'perfekt') {
     const tip = Math.round(5 * clamp(o.pat / o.max, 0, 1));
     coins += 10 + tip; perfect++;
@@ -177,6 +182,9 @@ function startRound() {
   reassign();
   $('lobby').classList.remove('on'); $('results').classList.remove('on');
   setPhase('countdown');
+  lichtEng = false;
+  licht({ aktion: 'farbe', rgb: [255, 120, 20], hell: 150, effekt: 'None' });
+  licht({ aktion: 'blitz', rgb: [255, 220, 0] });
 }
 function targets() { const top = [55, 80, 100, 120][humans() - 1]; return [Math.round(top * 0.35), Math.round(top * 0.65), top]; }
 function starsFor(c) { return targets().filter((t) => c >= t).length; }
@@ -185,6 +193,7 @@ function endRound() {
   setPhase('results');
   reassign();
   const stars = starsFor(coins);
+  licht(stars > 0 ? { aktion: 'farbe', rgb: [0, 220, 60], hell: 180, effekt: 'Pulse' } : { aktion: 'farbe', rgb: [220, 30, 0], hell: 130, effekt: 'None' });
   $('stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
   const key = `pizza_best_${humans()}`;
   const best = Math.max(coins, Number(localStorage.getItem(key) || 0));
@@ -211,7 +220,7 @@ function step(dt) {
   if (phase === 'countdown') {
     const n = 3 - Math.floor(phaseTime);
     $('msg').textContent = n > 0 ? n : 'LOS!';
-    if (phaseTime >= 3) setPhase('play');
+    if (phaseTime >= 3) { setPhase('play'); licht({ aktion: 'farbe', rgb: [255, 110, 10], hell: 130, effekt: 'Flicker' }); }
     return;
   }
   if (phase === 'results') { if (phaseTime > 120) backToLobby(); return; }
@@ -228,7 +237,7 @@ function step(dt) {
   for (const o of orders) {
     if (o.state === 'open') {
       o.pat -= dt;
-      if (o.pat <= 0) { o.state = 'gone'; o.react = '😢'; o.reactT = 2.5; missed++; }
+      if (o.pat <= 0) { o.state = 'gone'; o.react = '😢'; o.reactT = 2.5; missed++; licht({ aktion: 'blitz', rgb: [255, 0, 0] }); }
     }
     if (o.reactT > 0) o.reactT -= dt;
   }
@@ -247,6 +256,7 @@ function step(dt) {
     if (r.ok) r.prog += dt / RIDE_SECONDS;
     if (r.prog >= 1) { deliver(r); st.liefer.ride = null; }
   }
+  if (timeLeft < 20 && !lichtEng && timeLeft > 0) { lichtEng = true; licht({ aktion: 'farbe', rgb: [255, 30, 0], hell: 180, effekt: 'Pulse' }); }
   if (timeLeft <= 0) { timeLeft = 0; endRound(); }
   pushStates();
 }

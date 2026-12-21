@@ -44,6 +44,11 @@ function connect() {
 }
 function raw(msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
 function setPhase(phase) { raw({ t: 'phase', phase }); }
+// Ambilight (LED-Leiste), Server drosselt und leitet an Home Assistant weiter
+function licht(m) { raw({ t: 'licht', ...m }); }
+const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const MINI_LICHT = [[255, 60, 160], [255, 180, 0], [120, 60, 255], [0, 220, 120], [255, 90, 30]];
+let lichtLetzte = false;
 function toMenu() { raw({ t: 'menu' }); }
 function sendTo(id, msg) { if (id != null && id !== 'kb') raw({ ...msg, to: id }); }
 function uiId(id, u) { lastUi.set(id, u); sendTo(id, { t: 'ui', ...u }); }
@@ -140,6 +145,8 @@ function startRun(newMode) {
   $('lobby').style.display = 'none';
   setupPlayers();
   setPhase('play');
+  lichtLetzte = false;
+  licht({ aktion: 'farbe', rgb: [0, 200, 200], hell: 150, effekt: 'None' });
   return run;
 }
 
@@ -161,6 +168,7 @@ async function runBoard(rounds) {
     await showBanner('🏝️', 'Flexo Inselhüpfer', `${rounds} Runden – wer sammelt die meisten Muscheln?`, 3200, run);
     for (let r = 1; r <= rounds; r++) {
       B.round = r;
+      lichtLetzte = r === rounds && rounds > 1;
       await showBanner('🌊', r === rounds ? 'Letzte Runde!' : `Runde ${r} von ${rounds}`, '', 1700, run);
       for (const p of players) await takeTurn(p, run);
       B.current = null;
@@ -182,6 +190,7 @@ async function showBanner(em, title, sub, ms, run) {
 // ---------- Brettspiel-Zug ------------------------------------------------------
 async function takeTurn(p, run) {
   B.current = p;
+  licht({ aktion: 'farbe', rgb: hexRgb(p.color), hell: lichtLetzte ? 180 : 150, effekt: lichtLetzte ? 'Pulse' : 'None' });
   for (const o of players) if (o !== p) ui(o, { mode: 'msg', emoji: p.emoji, title: `${p.name} ist dran`, text: 'Schau auf den Fernseher.' });
   B.dice = { p, spin: true, value: rndInt(1, 6), left: null };
   if (!p.cpu) {
@@ -251,6 +260,7 @@ function addShells(p, d) {
 async function collectStar(p, run) {
   addShells(p, 10);
   buzz(p, 300);
+  licht({ aktion: 'blitz', rgb: hexRgb(p.color) });
   const opts = fields.filter((f) => f.type === 'muschel' && f.id !== B.star && Math.abs(f.id - p.field) > 4);
   B.star = null;
   await showBanner('🌟', `${p.name} findet die Sternmuschel!`, '+10 Muscheln – die nächste taucht woanders auf …', 1900, run);
@@ -290,17 +300,24 @@ async function playMini(def, run, rewards) {
   mini = def.create(api); miniRunning = false;
   overlay = { kind: 'intro', def, t0: performance.now() };
   for (const p of players) ui(p, { mode: 'msg', emoji: def.emoji, title: def.name, text: def.howto });
+  const mi = Math.max(0, MINIS.indexOf(def));
+  licht({ aktion: 'farbe', rgb: MINI_LICHT[mi % MINI_LICHT.length], hell: 150, effekt: 'None' });
   await sleep(5500, run);
+  licht({ aktion: 'farbe', rgb: [255, 0, 0], hell: 160, effekt: 'None' });
+  setTimeout(() => licht({ aktion: 'farbe', rgb: [255, 200, 0], hell: 170, effekt: 'None' }), 2000);
   overlay = { kind: 'count', t0: performance.now() };
   for (const p of players) ui(p, { mode: 'msg', emoji: '⏳', title: 'Achtung …', text: 'Gleich geht\'s los!' });
   await sleep(3000, run);
   overlay = null;
+  licht({ aktion: 'blitz', rgb: [0, 255, 0] });
+  licht({ aktion: 'farbe', rgb: MINI_LICHT[mi % MINI_LICHT.length], hell: 150, effekt: 'None' });
   mini.start(); miniRunning = true;
   await waitFor(() => mini.done, 180000, run);
   miniRunning = false;
   const rows = placesFrom(mini.result(), (r) => r.value).map(({ x, place }) => ({ ...x, place, reward: rewards ? REWARDS[place - 1] : null }));
   if (rewards) for (const r of rows) r.p.shells += r.reward;
   for (const r of rows) ui(r.p, { mode: 'msg', emoji: ['🥇', '🥈', '🥉', '🎈'][r.place - 1], title: `Platz ${r.place}!`, text: r.reward ? `+${r.reward} Muscheln` : r.label });
+  if (rows[0]) licht({ aktion: 'blitz', rgb: hexRgb(rows[0].p.color) });
   overlay = { kind: 'results', def, rows, t0: performance.now() };
   await sleep(rewards ? 5500 : 6500, run);
   overlay = null; mini = null;
@@ -310,6 +327,11 @@ async function finale(run) {
   mode = 'final';
   const rows = placesFrom(players, (p) => p.shells).map(({ x, place }) => ({ p: x, place }));
   overlay = { kind: 'final', rows, t0: performance.now() };
+  if (rows[0]) {
+    const rgb = hexRgb(rows[0].p.color);
+    licht({ aktion: 'farbe', rgb, hell: 200, effekt: 'Strobe' });
+    setTimeout(() => { if (mode === 'final') licht({ aktion: 'farbe', rgb, hell: 180, effekt: 'Pulse' }); }, 1000);
+  }
   for (const r of rows) {
     ui(r.p, { mode: 'end', emoji: ['🏆', '🥈', '🥉', '🎈'][r.place - 1], title: r.place === 1 ? 'Du hast gewonnen!' : `Platz ${r.place}`, text: `${r.p.shells} Muscheln gesammelt` });
     if (r.place === 1) buzz(r.p, 600);

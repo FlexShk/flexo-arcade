@@ -102,6 +102,9 @@ function connect() {
 }
 function wsSend(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
 function sendTo(to, msg) { if (to !== 'kb') wsSend({ ...msg, to }); }
+// Ambilight (LED-Leiste), Server drosselt und leitet an Home Assistant weiter
+function licht(m) { wsSend({ t: 'licht', ...m }); }
+const SEKTOR_LICHT = [[40, 80, 255], [150, 50, 255], [0, 200, 180]];
 function toMenu() { wsSend({ t: 'menu' }); }
 // Dem Server melden, ob gerade gespielt wird (sonst schaltet er die VM im Leerlauf ab)
 function reportPhase() { wsSend({ t: 'phase', phase: phase === 'play' || phase === 'jump' ? 'race' : 'lobby' }); }
@@ -168,6 +171,7 @@ function startGame() {
   for (const p of players.values()) p.score = 0;
   // Handys, die schon lange weg sind, nicht mitnehmen
   for (const [id, p] of players) if (p.gone) players.delete(id);
+  licht({ aktion: 'blitz', rgb: [0, 230, 255] });
   startSector();
 }
 
@@ -185,6 +189,7 @@ function startSector() {
   for (const p of activePlayers()) sendPanel(p);
   reportPhase();
   renderLobby();
+  licht({ aktion: 'farbe', rgb: SEKTOR_LICHT[(sector - 1) % SEKTOR_LICHT.length], hell: 140, effekt: 'None' });
   banner(`Sektor ${sector}`, `Ziel: ${planet()[0]}`);
 }
 
@@ -272,6 +277,7 @@ function success(q, actor) {
   sendTo(q.id, { t: 'ok' });
   if (actor && actor !== q) { actor.flash = 1; actor.flashCol = '#3ccf4e'; sendTo(actor.id, { t: 'buzz', ms: 40 }); }
   sparkle(q);
+  licht({ aktion: 'blitz', rgb: [0, 255, 60] });
   if (progress >= needed) { jump(); return; }
   scheduleInstr(q, 700);
 }
@@ -283,6 +289,7 @@ function fail(p) {
   hull--;
   hitShip();
   if (hull <= 0) { gameOver(); return; }
+  if (hull === 1) licht({ aktion: 'farbe', rgb: [255, 0, 0], hell: 180, effekt: 'Pulse' });
   pushState();
   scheduleInstr(p, 1500);
 }
@@ -292,12 +299,14 @@ function jump() {
   phaseT = performance.now();
   for (const p of players.values()) { p.instr = null; sendInstr(p); }
   hull = Math.min(HULL_MAX, hull + 1);
+  licht({ aktion: 'blitz', rgb: [255, 255, 255] });
   banner('Hyperraum-Sprung!', `${planet()[0]} erreicht!`);
   pushState();
 }
 
 function gameOver() {
   phase = 'over';
+  licht({ aktion: 'farbe', rgb: [255, 20, 0], hell: 140, effekt: 'Flicker' });
   phaseT = performance.now();
   const reached = sector - 1;
   if (reached > record) { record = reached; localStorage.setItem('crew_record', record); }

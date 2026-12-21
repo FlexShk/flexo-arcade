@@ -90,6 +90,11 @@ function connect() {
   ws.onclose = () => setTimeout(connect, 1000);
 }
 function wsSend(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+// Ambilight (LED-Leiste), Server drosselt und leitet an Home Assistant weiter
+function licht(m) { wsSend({ t: 'licht', ...m }); }
+const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const FRAGE_LICHT = { aktion: 'farbe', rgb: [20, 40, 200], hell: 120 };
+let lichtTense = false;
 function sendTo(to, msg) { if (to !== 'kb') wsSend({ ...msg, to }); }
 function sendPhase() { wsSend({ t: 'phase', phase: phase === 'lobby' || phase === 'final' ? 'lobby' : 'quiz' }); }
 function toMenu() { wsSend({ t: 'menu' }); }
@@ -141,6 +146,7 @@ function startGame() {
   for (const p of players.values()) Object.assign(p, newPlayer(p.id, p.name, p.av), { order: p.order });
   qIndex = 0;
   showScreen('game');
+  licht({ aktion: 'farbe', rgb: [40, 90, 255], hell: 170, effekt: 'Pulse' });
   intro();
 }
 
@@ -155,6 +161,8 @@ function intro() {
 
 function question() {
   setPhase('question');
+  lichtTense = false;
+  licht({ ...FRAGE_LICHT, effekt: 'None' });
   render(); pushAll();
   // Antworten nacheinander einblenden, dann freigeben
   const step = () => {
@@ -176,6 +184,7 @@ function tick() {
   const left = Math.max(0, Math.ceil((timerEnd - Date.now()) / 1000));
   $('timerNum').textContent = left;
   document.body.classList.toggle('tense', left <= 5);
+  if (left <= 5 && !lichtTense) { lichtTense = true; licht({ ...FRAGE_LICHT, hell: 170, effekt: 'Pulse' }); }
   if (left <= 0) { suspense(); return; }
   later(250, tick);
 }
@@ -243,6 +252,12 @@ function reveal() {
       if (!p.chute) { const s = safeStep(p.step); p.fell = s < p.step; p.step = s; }
     }
   }
+  const ps = [...players.values()].filter((p) => p.result !== 'pass');
+  const right = ps.filter((p) => p.result === 'right').length;
+  licht({ aktion: 'blitz', rgb: right * 2 >= ps.length && right ? [0, 255, 60] : [255, 0, 0] });
+  const r = ranking();
+  if (r.length > 1 && r[0].step > r[1].step) licht({ aktion: 'farbe', rgb: hexRgb(avatar(r[0]).color), hell: 150, effekt: 'None' });
+  else licht({ ...FRAGE_LICHT, effekt: 'None' });
   render();
   for (const p of players.values()) {
     push(p);
@@ -267,6 +282,7 @@ function finish() {
   const r = ranking();
   r.forEach((p, i) => { p.place = i === 0 || r[i - 1].step !== p.step || r[i - 1].right !== p.right ? i + 1 : r[i - 1].place; });
   showScreen('final');
+  if (r.length) licht({ aktion: 'farbe', rgb: hexRgb(avatar(r[0]).color), hell: 190, effekt: 'Pulse' });
   renderFinal(r);
   for (const p of players.values()) push(p);
 }

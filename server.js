@@ -8,6 +8,7 @@ const path = require('path');
 const os = require('os');
 const { WebSocketServer } = require('ws');
 const QRCode = require('qrcode');
+const { licht } = require('./licht');
 
 const PORT = Number(process.env.PORT || 8080);
 // Optional: feste Adresse für den QR-Code, z.B. http://192.168.0.49:8080
@@ -126,7 +127,11 @@ function loadGames() {
 function switchTo(gameId) {
   const g = gameId ? loadGames().find((x) => x.id === gameId && !x.soon) : null;
   if (gameId && !g) return;
+  const prev = currentGame;
   currentGame = g ? g.id : null;
+  // Ambilight: Lichtzustand merken bzw. wiederherstellen
+  if (currentGame && currentGame !== prev) licht({ aktion: 'start' });
+  if (!currentGame && prev) licht({ aktion: 'ende' });
   lastActivity = Date.now();
   const msg = { t: 'goto', game: currentGame, display: g ? g.display : '/', controller: g ? g.controller : '/play' };
   send(display, msg);
@@ -177,6 +182,7 @@ wss.on('connection', (ws) => {
       }
       send(display, { ...msg, id: ws.id });
     } else if (ws.role === 'display') {
+      if (msg.t === 'licht') { if (currentGame && msg.aktion !== 'start' && msg.aktion !== 'ende') licht(msg); return; }
       if (msg.t === 'phase') { gamePhase = msg.phase; lastActivity = Date.now(); return; }
       // Nachricht an ein Handy oder an alle
       if (msg.to === 'all') {
@@ -211,7 +217,8 @@ if (IDLE_CMD) {
     if (gamePhase !== 'race' && gamePhase !== 'countdown' && idleMin >= IDLE_MINUTES) {
       console.log(`${IDLE_MINUTES} Minuten nichts los – schalte ab: ${IDLE_CMD}`);
       lastActivity = Date.now();
-      exec(IDLE_CMD, (err) => { if (err) console.error('Abschalten fehlgeschlagen:', err.message); });
+      licht({ aktion: 'ende' });
+      setTimeout(() => exec(IDLE_CMD, (err) => { if (err) console.error('Abschalten fehlgeschlagen:', err.message); }), 1500);
     }
   }, 30000);
 }
