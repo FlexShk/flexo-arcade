@@ -27,6 +27,8 @@
   #overRecord { font-size: 4vh; font-weight: 900; color: #ffd23f; margin: 1vh 0 2vh; }
   .row { display: flex; align-items: center; gap: 2vh; font-size: 4vh; font-weight: 800; padding: .6vh 0; }
   .row .s { margin-left: auto; color: #3ccf4e; }
+  .row > span { white-space: nowrap; flex-shrink: 0; }
+  .row > span:nth-child(2) { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   #overHint { font-size: 2.6vh; opacity: .8; margin-top: 2vh; }
 </style>
 </head>
