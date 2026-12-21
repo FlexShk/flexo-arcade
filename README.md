@@ -51,6 +51,12 @@ Strecke und Runden wählt sonst das Handy des ersten Spielers (oder Gamepad: Ste
 Grafik: `?q=eco` (720p), `?q=hoch` (Kantenglättung + 60 fps), `?mess` (Messmodus an),
 `?autores=0` (keine automatische Auflösung), `?strecke=<id>` (Strecke direkt wählen).
 
+## Testen
+
+```bash
+npm test              # Server: Verbinden, Wiederkommen, Auto-Aus, kaputte Anfragen
+```
+
 ## Betrieb
 
 Läuft in Proxmox-VM 108 (192.168.0.108) mit durchgereichter Intel-iGPU auf HDMI.

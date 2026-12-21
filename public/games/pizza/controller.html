@@ -203,7 +203,6 @@ function onMsg(m) {
 }
 function sendJoin() { send({ t: 'join', name: $('name').value.trim() || CHEFS[chef].name, chef }); }
 
-let wakeLock = null;
 $('joinBtn').onclick = async () => {
   localStorage.setItem('fk_name', $('name').value.trim());
   localStorage.setItem('pc_chef', chef);
@@ -213,7 +212,6 @@ $('joinBtn').onclick = async () => {
   $('waitName').textContent = $('name').value.trim() || CHEFS[chef].name;
   show('wait');
   await enableMotion();
-  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
 };
 $('changeBtn').onclick = () => { joined = false; send({ t: 'leaveLobby' }); show('join'); };
 $('startBtn').onclick = () => send({ t: 'start' });
@@ -461,12 +459,31 @@ connect();
 </script>
 <button id="fxBack" style="position:fixed;top:8px;left:8px;z-index:9999;border:0;border-radius:18px;padding:6px 14px;font:600 14px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45)">‹ Menü</button>
 <script>
-// Immer sichtbarer Zurück-Knopf: schickt alle (Fernseher + Handys) ins Startmenü, klappt auch ohne Fernseher
-document.getElementById('fxBack').onclick = () => {
+// Immer sichtbarer Zurück-Knopf: schickt alle (Fernseher + Handys) ins Startmenü, klappt auch ohne Fernseher.
+// Erst der zweite Tipp zählt, damit niemand aus Versehen das Spiel für alle beendet.
+let fxAsked = 0;
+document.getElementById('fxBack').onclick = (e) => {
+  const b = e.currentTarget, since = Date.now() - fxAsked;
+  if (since > 4000) {
+    fxAsked = Date.now();
+    b.textContent = 'Für alle beenden? Nochmal tippen'; b.style.background = '#c62f45';
+    setTimeout(() => { b.textContent = '‹ Menü'; b.style.background = 'rgba(0,0,0,.45)'; }, 4000);
+    return;
+  }
+  if (since < 400) return; // Doppeltipp
   const w = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
   w.onopen = () => w.send(JSON.stringify({ t: 'menu' }));
   setTimeout(() => { location.href = '/play'; }, 600);
 };
+// Handy-Display wach halten (nur über HTTPS möglich). Der Browser gibt die Sperre beim Wegwechseln frei,
+// deshalb nach jedem Tipp und bei jeder Rückkehr neu holen.
+let fxWake = null;
+async function fxKeepAwake() {
+  if (document.visibilityState !== 'visible' || (fxWake && !fxWake.released)) return;
+  try { fxWake = await navigator.wakeLock.request('screen'); } catch {}
+}
+document.addEventListener('visibilitychange', fxKeepAwake);
+document.addEventListener('click', fxKeepAwake);
 </script>
 </body>
 </html>

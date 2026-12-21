@@ -21,7 +21,7 @@ usermod -aG video,render,input kiosk
 
 echo "== Programm nach $APP =="
 mkdir -p "$APP"
-cp -a "$SRC/server.js" "$SRC/package.json" "$SRC/public" "$SRC/node_modules" "$APP/"
+cp -a "$SRC/server.js" "$SRC/licht.js" "$SRC/package.json" "$SRC/public" "$SRC/node_modules" "$APP/"
 # Selbst signiertes Zertifikat für HTTPS im Heimnetz (Neigungssensor am Handy)
 if [ ! -f "$APP/cert/cert.pem" ]; then
   IP=$(hostname -I | awk '{print $1}')

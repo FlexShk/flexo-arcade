@@ -63,7 +63,16 @@ function serveFile(res, file) {
   });
 }
 
-async function handler(req, res) {
+// Eine kaputte Anfrage (z. B. "GET //") darf nie den ganzen Server mitreißen
+function handler(req, res) {
+  handle(req, res).catch((e) => {
+    console.error('Anfrage fehlgeschlagen:', req.url, e.message);
+    if (!res.headersSent) res.writeHead(400);
+    res.end();
+  });
+}
+
+async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
   let p = url.pathname;
 
@@ -117,7 +126,9 @@ for (const srv of [server, httpsServer].filter(Boolean)) {
 }
 let display = null;
 const controllers = new Map(); // id -> ws
-let nextId = 1;
+// Startwert aus der Uhrzeit: Nummern wiederholen sich so auch nach einem Server-Neustart nicht,
+// und kein Handy kann mit einer alten Nummer den Platz eines anderen übernehmen.
+let nextId = Math.floor(Date.now() / 1000);
 let currentGame = null; // null = Startmenü
 
 function loadGames() {
@@ -143,17 +154,60 @@ function send(ws, msg) {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg));
 }
 
+// Lebt die Verbindung noch? Fragt per Ping nach und wartet höchstens ms auf die Antwort.
+function isAlive(ws, ms = 1500) {
+  return new Promise((resolve) => {
+    if (ws.readyState !== 1) { resolve(false); return; }
+    const done = (alive) => { clearTimeout(timer); ws.off('pong', onPong); ws.off('close', onClose); resolve(alive); };
+    const onPong = () => done(true), onClose = () => done(false);
+    const timer = setTimeout(() => done(false), ms);
+    ws.on('pong', onPong); ws.on('close', onClose);
+    ws.ping();
+  });
+}
+
+// Handy anmelden. Kommt es nach einem Abriss zurück, behält es seine Nummer (und damit seinen Spieler),
+// auch wenn der Server die alte, tote Verbindung noch nicht bemerkt hat.
+async function addController(ws, resumeId) {
+  let id = Number.isSafeInteger(resumeId) && resumeId > 0 ? resumeId : nextId++;
+  const old = controllers.get(id);
+  if (old) {
+    if (await isAlive(old)) id = nextId++; // z. B. duplizierter Browser-Tab: eigener Spieler
+    if (ws.readyState !== 1) return;
+  }
+  const prev = controllers.get(id);
+  if (id >= nextId) nextId = id + 1;
+  ws.role = 'controller';
+  ws.id = id;
+  controllers.set(id, ws);
+  if (prev) {
+    prev.terminate();
+    // Der Spieler bleibt stehen, bis das Handy sich wieder meldet. Tut es das nicht, ist er weg.
+    if (prev.player) setTimeout(() => { if (!ws.player && controllers.get(id) === ws) send(display, { t: 'leave', id }); }, 3000);
+  }
+  send(ws, { t: 'welcome', id, displayOnline: !!display, game: currentGame });
+  sendCount();
+}
+
 wss.on('connection', (ws) => {
   ws.role = null;
+  ws.missed = 0;
+  ws.on('pong', () => { ws.missed = 0; });
+  ws.on('error', (e) => console.error('WebSocket-Fehler:', e.message)); // danach folgt immer 'close'
   ws.on('message', (raw) => {
-    let msg;
-    try { msg = JSON.parse(raw); } catch { return; }
+    try { onMessage(ws, raw); } catch (e) { console.error('Nachricht verworfen:', e.message); }
+  });
+
+  function onMessage(ws, raw) {
+    const msg = JSON.parse(raw);
+    if (!msg || typeof msg !== 'object') return;
 
     if (msg.t === 'hello') {
       if (msg.role === 'display') {
         if (display && display !== ws) send(display, { t: 'replaced' });
         display = ws; ws.role = 'display';
         currentGame = msg.game || null;
+        gamePhase = 'lobby'; // läuft doch etwas, meldet das Spiel seine Phase gleich danach
         sendCount();
         // bereits verbundene Handys neu anmelden
         for (const [id, c] of controllers) {
@@ -162,12 +216,7 @@ wss.on('connection', (ws) => {
         // Handys sagen, dass der Fernseher (wieder) da ist
         for (const c of controllers.values()) send(c, { t: 'displayBack', game: currentGame });
       } else {
-        ws.role = 'controller';
-        ws.id = msg.resumeId && !controllers.has(msg.resumeId) ? msg.resumeId : nextId++;
-        if (ws.id >= nextId) nextId = ws.id + 1;
-        controllers.set(ws.id, ws);
-        send(ws, { t: 'welcome', id: ws.id, displayOnline: !!display, game: currentGame });
-        sendCount();
+        addController(ws, msg.resumeId);
       }
       return;
     }
@@ -191,14 +240,15 @@ wss.on('connection', (ws) => {
         send(controllers.get(msg.to), msg);
       }
     }
-  });
+  }
 
   ws.on('close', () => {
     if (ws.role === 'display' && display === ws) {
       display = null;
+      gamePhase = 'lobby'; // ohne Fernseher läuft kein Spiel, das die VM wach halten müsste
       for (const c of controllers.values()) send(c, { t: 'displayGone' });
     }
-    if (ws.role === 'controller') {
+    if (ws.role === 'controller' && controllers.get(ws.id) === ws) {
       controllers.delete(ws.id);
       send(display, { t: 'leave', id: ws.id });
       sendCount();
@@ -206,10 +256,15 @@ wss.on('connection', (ws) => {
   });
 });
 
-// Verbindungen am Leben halten (manche WLAN-Router trennen sonst)
+// Verbindungen am Leben halten (manche WLAN-Router trennen sonst).
+// Handys, die zweimal hintereinander nicht antworten, sind weg.
 setInterval(() => {
-  for (const ws of wss.clients) { try { ws.ping(); } catch {} }
-}, 20000);
+  for (const ws of wss.clients) {
+    if (ws.role === 'controller' && ws.missed >= 2) { ws.terminate(); continue; }
+    ws.missed++;
+    try { ws.ping(); } catch {}
+  }
+}, 10000);
 
 if (IDLE_CMD) {
   setInterval(() => {
@@ -220,7 +275,7 @@ if (IDLE_CMD) {
       licht({ aktion: 'ende' });
       setTimeout(() => exec(IDLE_CMD, (err) => { if (err) console.error('Abschalten fehlgeschlagen:', err.message); }), 1500);
     }
-  }, 30000);
+  }, Math.max(500, Math.min(30000, IDLE_MINUTES * 60000)));
 }
 
 if (httpsServer) httpsServer.listen(HTTPS_PORT, () => console.log(`HTTPS für Handys: https://${lanAddress()}:${HTTPS_PORT}/play`));
