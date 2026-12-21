@@ -30,6 +30,8 @@ Hasenfuß Hansi, Bierbauch Bertl).
   die Anweisungen betreffen meist die Schalter der anderen – zurufen! Tempo Gemütlich/Normal/Turbo,
   Begriffe Erwachsene (Technik-Sprache, Standard) oder Kinder (Quatsch-Namen).
 - `public/games/pizza/` – Pizza-Chaos (2D-Canvas, kooperativ: Teig, Belag, Ofen, Lieferung, 1–4 Köche).
+- `public/games/quiz/` – Flexo Quiz, Quizshow mit Gewinnleiter für 1–8 Spieler. Fragen stehen in
+  `fragen.json` (erste Antwort = richtig, `stufe` 1–3, optional `bild` als Emoji oder Bildpfad und `info`).
 - `deploy/setup-vm.sh` – Ersteinrichtung der Kiosk-VM (Debian 13, cage + Chromium).
 - `deploy/update.sh` – neue Version in der VM einspielen.
 
