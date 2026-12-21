@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2a1a3a">
+<title>Pizza-Chaos – Controller</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  html, body { margin: 0; height: 100%; background: #2a1a3a; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  .screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; padding: calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 8px); gap: 8px; }
+  .screen.on { display: flex; }
+  h1 { font-size: 32px; margin: 4px 0; letter-spacing: 2px; color: #ffd23f; text-shadow: 3px 3px 0 #e2412f; text-align: center; }
+  input { user-select: text; -webkit-user-select: text; font-size: 22px; padding: 10px 14px; border-radius: 14px; border: 0; width: min(320px, 90vw); text-align: center; }
+  .chefs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: min(360px, 92vw); }
+  .chef { background: #3b2550; border: 4px solid transparent; border-radius: 18px; padding: 8px 4px; text-align: center; font-size: 15px; font-weight: 700; }
+  .chef span { display: block; font-size: 40px; }
+  .chef.sel { border-color: #ffd23f; background: #553570; }
+  button { font: inherit; color: inherit; border: 0; }
+  .big { font-size: 24px; font-weight: 800; border-radius: 20px; padding: 14px 26px; background: #ffd23f; color: #2a1a3a; box-shadow: 0 6px 0 #c79a00; min-width: 60%; }
+  .big:active, .big.down { transform: translateY(4px); box-shadow: 0 2px 0 #c79a00; }
+  .big:disabled { opacity: .4; }
+  .big.alt { background: #553570; color: #fff; box-shadow: 0 6px 0 #2a1a3a; font-size: 18px; padding: 10px 22px; }
+  .big.go { background: #3ccf4e; box-shadow: 0 6px 0 #23863a; }
+  .muted { opacity: .8; font-size: 16px; text-align: center; }
+  #waitAvatar { font-size: 90px; line-height: 1; }
+
+  /* Spiel */
+  #play { justify-content: flex-start; padding-top: calc(env(safe-area-inset-top) + 4px); }
+  #top { display: flex; width: 100%; align-items: center; justify-content: space-between; font-size: 20px; font-weight: 800; }
+  #tabs { display: flex; gap: 6px; width: 100%; }
+  #tabs button { flex: 1; padding: 10px 4px; border-radius: 14px; background: #3b2550; font-size: 17px; font-weight: 800; position: relative; }
+  #tabs button.on { background: #ffd23f; color: #2a1a3a; }
+  #tabs button.todo::after { content: '!'; position: absolute; top: -6px; right: -4px; background: #e2412f; color: #fff; border-radius: 50%; width: 22px; height: 22px; font-size: 15px; line-height: 22px; }
+  .panel { display: none; flex: 1; width: 100%; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 8px; min-height: 0; }
+  .panel.on { display: flex; }
+  .title { font-size: 22px; font-weight: 900; color: #ffd23f; }
+  .msg { font-size: 18px; text-align: center; min-height: 22px; }
+  .bar { width: 80%; height: 18px; background: #3b2550; border-radius: 9px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: #3ccf4e; }
+  .row2 { display: flex; gap: 10px; width: 100%; justify-content: center; }
+  .row2 button { flex: 1; font-size: 22px; font-weight: 800; padding: 16px 6px; border-radius: 18px; background: #553570; box-shadow: 0 5px 0 #1c1028; }
+  .row2 button:active { transform: translateY(3px); box-shadow: 0 2px 0 #1c1028; }
+  .trash { position: absolute; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 12px); font-size: 26px; background: #3b2550; border-radius: 14px; padding: 8px 12px; }
+  .hide { display: none !important; }
+
+  /* Pizza-Bild */
+  .pz { position: relative; border-radius: 50%; background: #f3d9a4; box-shadow: 0 6px 0 rgba(0,0,0,.3); }
+  .pz .sauce { position: absolute; inset: 10%; border-radius: 50%; }
+  .pz .t { position: absolute; transform: translate(-50%, -50%); line-height: 1; }
+  .pz.empty { background: transparent; box-shadow: none; border: 4px dashed #553570; }
+  .qual { font-size: 18px; font-weight: 800; padding: 4px 12px; border-radius: 10px; background: #3b2550; }
+  .qual.perfekt { background: #23863a; } .qual.verbrannt, .qual.roh { background: #a8322a; }
+
+  .tops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+  .tops button { background: #553570; border-radius: 18px; padding: 10px 2px; font-size: 15px; font-weight: 800; border: 4px solid transparent; box-shadow: 0 5px 0 #1c1028; }
+  .tops button span { display: block; font-size: 36px; }
+  .tops button.on { border-color: #ffd23f; background: #7a4fa0; }
+
+  .slots { display: flex; gap: 10px; width: 100%; }
+  .slot { flex: 1; background: #3b2550; border-radius: 18px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .bake { position: relative; width: 100%; height: 16px; border-radius: 8px; overflow: hidden; display: flex; }
+  .bake b { display: block; height: 100%; }
+  .bake .mark { position: absolute; top: 0; width: 6px; height: 100%; background: #fff; }
+  .slot .big { min-width: 0; width: 100%; padding: 12px 4px; font-size: 22px; }
+  .slot.ready { outline: 4px solid #3ccf4e; }
+  .slot.danger { outline: 4px solid #e2412f; }
+  #ofenNext { display: flex; align-items: center; gap: 12px; }
+
+  .orders { display: flex; flex-direction: column; gap: 8px; width: 100%; overflow-y: auto; min-height: 0; }
+  .orders button { display: flex; align-items: center; gap: 8px; background: #fffdf5; color: #2a1a3a; border-radius: 16px; padding: 8px 12px; font-size: 22px; font-weight: 800; box-shadow: 0 5px 0 #b9a98a; }
+  .orders button .c { font-size: 34px; }
+  .orders button .r { margin-left: auto; font-size: 26px; letter-spacing: 2px; }
+  #level { position: relative; width: 150px; height: 150px; border-radius: 50%; background: #3b2550; border: 4px solid #553570; }
+  #level::after { content: ''; position: absolute; inset: 35%; border-radius: 50%; border: 3px dashed #3ccf4e; }
+  #bubble { position: absolute; width: 44px; height: 44px; border-radius: 50%; left: 53px; top: 53px; font-size: 34px; line-height: 44px; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="screen on" id="join">
+  <h1>PIZZA-CHAOS</h1>
+  <div class="muted">Wie heißt du?</div>
+  <input id="name" maxlength="12" placeholder="Dein Name" autocomplete="off">
+  <div class="muted">Wähle deinen Koch:</div>
+  <div class="chefs" id="chefs"></div>
+  <button class="big" id="joinBtn">Mitkochen!</button>
+  <div class="muted" id="joinStatus"></div>
+</div>
+
+<div class="screen" id="wait">
+  <div id="waitAvatar">🐻</div>
+  <h1 id="waitName">Brummi</h1>
+  <div class="muted" id="waitText">Du bist dabei!</div>
+  <div class="muted" id="waitStation" style="font-size:20px;font-weight:800"></div>
+  <button class="big go" id="startBtn">Küche öffnen</button>
+  <button class="big alt" id="menuBtn">Zum Menü</button>
+  <button class="big alt" id="changeBtn">Koch wechseln</button>
+</div>
+
+<div class="screen" id="full">
+  <h1>Küche voll!</h1>
+  <div class="muted">Es kochen schon 4. Schau zu und mach nächste Runde mit.</div>
+  <button class="big alt" onclick="location.reload()">Nochmal versuchen</button>
+</div>
+
+<div class="screen" id="play">
+  <div id="top"><span id="me">🐻</span><span id="clock">3:00</span><span id="coins">🪙 0</span></div>
+  <div id="tabs"></div>
+
+  <div class="panel" id="p-teig">
+    <div class="title">🫓 Teig</div>
+    <div id="teigPz" class="pz"></div>
+    <div class="msg" id="teigMsg"></div>
+    <button class="big" id="teigDough">🫓 Neuer Teig</button>
+    <div id="teigRollBox" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:10px">
+      <div class="bar"><i id="teigBar"></i></div>
+      <button class="big" id="teigRoll">👆 Rollen</button>
+    </div>
+    <div class="row2" id="teigSauce"><button data-sauce="tomate">🍅 Tomate</button><button data-sauce="sahne">🥛 Sahne</button></div>
+    <button class="big go" id="teigSend">Zum Belag ➜</button>
+    <button class="trash" data-s="teig">🗑️</button>
+  </div>
+
+  <div class="panel" id="p-belag">
+    <div class="title">🧀 Belag</div>
+    <div id="belagPz" class="pz"></div>
+    <div class="msg" id="belagMsg"></div>
+    <div class="tops" id="belagTops"></div>
+    <button class="big go" id="belagSend">In den Ofen ➜</button>
+    <button class="trash" data-s="belag">🗑️</button>
+  </div>
+
+  <div class="panel" id="p-ofen">
+    <div class="title">🔥 Ofen</div>
+    <div id="ofenNext"><div id="ofenNextPz" class="pz"></div><button class="big" id="ofenIn">Rein 🔥</button></div>
+    <div class="msg" id="ofenMsg"></div>
+    <div class="slots" id="ofenSlots"></div>
+    <div class="muted">Grün = perfekt. Rechtzeitig rausholen!</div>
+  </div>
+
+  <div class="panel" id="p-liefer">
+    <div class="title">🛵 Lieferung</div>
+    <div style="display:flex;align-items:center;gap:12px"><div id="lieferPz" class="pz"></div><span class="qual hide" id="lieferQual"></span></div>
+    <div class="msg" id="lieferMsg"></div>
+    <div class="orders" id="lieferOrders"></div>
+    <div id="rideBox" class="hide" style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%">
+      <div class="msg" id="rideMsg">Halte das Handy flach wie ein Tablett!</div>
+      <div id="level"><div id="bubble">🍕</div></div>
+      <div class="bar"><i id="rideBar"></i></div>
+      <button class="big" id="rideHold">Gedrückt halten = fahren</button>
+    </div>
+    <button class="trash" data-s="liefer" id="lieferTrash">🗑️</button>
+  </div>
+</div>
+
+<script type="module">
+import { TOPS, TOP, SAUCES, CHEFS, STATIONS, ORDER, BAKE_OK, BAKE_BURNT } from './shared.js';
+
+const $ = (id) => document.getElementById(id);
+const show = (id) => { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); };
+const hide = (el, h) => el.classList.toggle('hide', !!h);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+let ws, myId = Number(sessionStorage.getItem('fk_id')) || 0;
+let joined = false, S = null, tab = null;
+let chef = Number(localStorage.getItem('pc_chef') || 0);
+$('name').value = localStorage.getItem('fk_name') || '';
+
+CHEFS.forEach((c, i) => {
+  const d = document.createElement('div');
+  d.className = 'chef' + (i === chef ? ' sel' : '');
+  const s = document.createElement('span'); s.textContent = c.emoji;
+  d.append(s, c.name);
+  d.onclick = () => { chef = i; document.querySelectorAll('.chef').forEach((e, j) => e.classList.toggle('sel', j === i)); };
+  $('chefs').append(d);
+});
+
+// ---------- Verbindung ----------
+function connect() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', role: 'controller', resumeId: myId || undefined }));
+  ws.onmessage = (e) => onMsg(JSON.parse(e.data));
+  ws.onclose = () => { $('joinStatus').textContent = 'Verbindung weg … versuche neu'; setTimeout(connect, 1000); };
+}
+function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+const act = (s, a, v) => send({ t: 'act', s, a, v });
+
+function onMsg(m) {
+  if (m.t === 'welcome') {
+    myId = m.id; sessionStorage.setItem('fk_id', myId);
+    if (m.game !== 'pizza') { location.href = '/play'; return; }
+    $('joinStatus').textContent = m.displayOnline ? '' : 'Das Spiel auf dem Fernseher ist noch nicht offen.';
+    if (joined) sendJoin();
+  } else if (m.t === 'displayGone') $('joinStatus').textContent = 'Fernseher getrennt …';
+  else if (m.t === 'goto') location.href = m.controller;
+  else if (m.t === 'full') { joined = false; show('full'); }
+  else if (m.t === 'buzz') { if (navigator.vibrate) navigator.vibrate(m.ms || 80); }
+  else if (m.t === 'state') applyState(m);
+}
+function sendJoin() { send({ t: 'join', name: $('name').value.trim() || CHEFS[chef].name, chef }); }
+
+let wakeLock = null;
+$('joinBtn').onclick = async () => {
+  localStorage.setItem('fk_name', $('name').value.trim());
+  localStorage.setItem('pc_chef', chef);
+  joined = true;
+  sendJoin();
+  $('waitAvatar').textContent = CHEFS[chef].emoji;
+  $('waitName').textContent = $('name').value.trim() || CHEFS[chef].name;
+  show('wait');
+  await enableMotion();
+  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
+};
+$('changeBtn').onclick = () => { joined = false; send({ t: 'leaveLobby' }); show('join'); };
+$('startBtn').onclick = () => send({ t: 'start' });
+$('menuBtn').onclick = () => send({ t: 'menu' });
+
+// ---------- Bewegungssensor (Kippen) ----------
+// Braucht HTTPS. iOS fragt einmal um Erlaubnis.
+let lastMotion = 0, grav = { x: 0, y: 0, z: 9.81 };
+async function enableMotion() {
+  if (!window.isSecureContext || !('DeviceMotionEvent' in window)) return;
+  if (typeof DeviceMotionEvent.requestPermission === 'function') {
+    try { await DeviceMotionEvent.requestPermission(); } catch {}
+  }
+}
+const hasMotion = () => performance.now() - lastMotion < 1500;
+// Nudelholz: Handy vor und zurück kippen. Jeder Schwung zählt.
+let rollDir = 0, rollMax = -9, rollMin = 9;
+window.addEventListener('devicemotion', (e) => {
+  const a = e.accelerationIncludingGravity;
+  if (!a || a.x == null) return;
+  lastMotion = performance.now();
+  grav = { x: a.x, y: a.y, z: a.z };
+  if (tab === 'teig' && S?.teig?.cur && S.teig.cur.rolled < 1) {
+    const v = a.y / 9.81;
+    rollMax = Math.max(rollMax, v); rollMin = Math.min(rollMin, v);
+    if (rollDir >= 0 && v < rollMax - 0.35) { rollDir = -1; rollMin = v; send({ t: 'act', s: 'teig', a: 'roll', tilt: 1 }); }
+    else if (rollDir <= 0 && v > rollMin + 0.35) { rollDir = 1; rollMax = v; send({ t: 'act', s: 'teig', a: 'roll', tilt: 1 }); }
+  }
+});
+
+// ---------- Pizza zeichnen ----------
+const SPOTS = [[50, 50], [75, 55], [27, 62], [57, 25], [40, 78], [70, 32], [25, 37], [65, 75], [45, 42]];
+function crust(b) { return b <= 0 ? '#f3d9a4' : b < BAKE_OK ? '#ecc07a' : b <= BAKE_BURNT ? '#d98b3a' : '#4a2c1a'; }
+function drawPz(el, pz, size) {
+  const key = pz ? JSON.stringify([pz.rolled >= 1, pz.sauce, pz.tops, crust(pz.bake), size]) + pz.rolled : 'none' + size;
+  if (el.dataset.key === key) return;
+  el.dataset.key = key;
+  el.innerHTML = '';
+  const k = pz ? 0.5 + 0.5 * pz.rolled : 1;
+  el.style.width = el.style.height = size * k + 'px';
+  el.style.margin = `${size * (1 - k) / 2}px`;
+  el.classList.toggle('empty', !pz);
+  el.style.background = '';
+  if (!pz) return;
+  el.style.background = crust(pz.bake);
+  if (pz.sauce) { const s = document.createElement('div'); s.className = 'sauce'; s.style.background = SAUCES[pz.sauce].color; el.append(s); }
+  pz.tops.forEach((t, ti) => {
+    for (let j = 0; j < 3; j++) {
+      const [x, y] = SPOTS[(ti * 3 + j * 4) % SPOTS.length];
+      const d = document.createElement('span'); d.className = 't'; d.textContent = TOP[t].emoji;
+      d.style.left = x + '%'; d.style.top = y + '%'; d.style.fontSize = size * k * 0.2 + 'px';
+      el.append(d);
+    }
+  });
+}
+const recipe = (o) => SAUCES[o.sauce].emoji + ' ' + o.tops.map((t) => TOP[t].emoji).join('');
+
+// ---------- Bedienelemente ----------
+$('teigDough').onclick = () => act('teig', 'dough');
+$('teigRoll').onclick = () => act('teig', 'roll');
+for (const b of $('teigSauce').children) b.onclick = () => act('teig', 'sauce', b.dataset.sauce);
+$('teigSend').onclick = () => act('teig', 'send');
+TOPS.forEach((t) => {
+  const b = document.createElement('button'); b.dataset.top = t.id;
+  const s = document.createElement('span'); s.textContent = t.emoji;
+  b.append(s, t.name);
+  b.onclick = () => act('belag', 'top', t.id);
+  $('belagTops').append(b);
+});
+$('belagSend').onclick = () => act('belag', 'send');
+$('ofenIn').onclick = () => act('ofen', 'in');
+for (const b of document.querySelectorAll('.trash')) b.onclick = () => act(b.dataset.s, 'trash');
+
+const slotEls = [0, 1].map((i) => {
+  const d = document.createElement('div'); d.className = 'slot';
+  const pz = document.createElement('div'); pz.className = 'pz';
+  const bake = document.createElement('div'); bake.className = 'bake';
+  const max = BAKE_BURNT + 0.4;
+  for (const [w, c] of [[BAKE_OK, '#8a8a8a'], [BAKE_BURNT - BAKE_OK, '#3ccf4e'], [0.4, '#e2412f']]) { const b = document.createElement('b'); b.style.width = (w / max * 100) + '%'; b.style.background = c; bake.append(b); }
+  const mark = document.createElement('div'); mark.className = 'mark'; bake.append(mark);
+  const btn = document.createElement('button'); btn.className = 'big go'; btn.textContent = 'Raus!';
+  btn.onclick = () => act('ofen', 'out', i);
+  d.append(pz, bake, btn); $('ofenSlots').append(d);
+  return { d, pz, bake, mark, btn, max };
+});
+
+// Fahren: Handy flach halten (oder Knopf gedrückt halten)
+let holdRide = false;
+const rh = $('rideHold');
+rh.addEventListener('pointerdown', (e) => { e.preventDefault(); holdRide = true; rh.classList.add('down'); });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) rh.addEventListener(ev, () => { holdRide = false; rh.classList.remove('down'); });
+let lastBal = null, lastBalSent = 0;
+setInterval(() => {
+  const ride = S?.liefer?.ride;
+  if (!ride) { lastBal = null; return; }
+  const motion = hasMotion();
+  hide(rh, motion);
+  let ok;
+  if (motion) {
+    const tilt = Math.hypot(grav.x, grav.y) / 9.81; // 0 = flach
+    ok = tilt < 0.32;
+    const bx = clamp(grav.x / 9.81, -1, 1), by = clamp(-grav.y / 9.81, -1, 1);
+    $('bubble').style.left = 53 - bx * 55 + 'px'; $('bubble').style.top = 53 - by * 55 + 'px';
+    $('rideMsg').textContent = ok ? 'Gut so – schön flach halten!' : 'Wackel! Handy flach halten!';
+  } else {
+    ok = holdRide;
+    $('rideMsg').textContent = ok ? 'Brumm brumm …' : 'Knopf gedrückt halten zum Fahren';
+  }
+  $('level').classList.toggle('hide', !motion);
+  const now = performance.now();
+  if (ok !== lastBal || now - lastBalSent > 400) { lastBal = ok; lastBalSent = now; send({ t: 'act', s: 'liefer', a: 'bal', ok }); }
+}, 60);
+
+// ---------- Anzeige aus dem Spielzustand ----------
+function todo(s) {
+  if (s === 'belag') return !!S.belag?.cur;
+  if (s === 'ofen') return !!S.ofen?.next || S.ofen?.slots.some((p) => p && p.bake >= BAKE_OK);
+  if (s === 'liefer') return !!S.liefer?.cur && !S.liefer.ride;
+  return false;
+}
+function setTab(s) {
+  tab = s;
+  for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.s === s);
+  for (const p of document.querySelectorAll('.panel')) p.classList.toggle('on', p.id === 'p-' + s);
+}
+let tabsKey = '';
+function applyState(m) {
+  if (!joined) return;
+  S = m;
+  const c = CHEFS[m.chef] || CHEFS[0];
+  if (m.phase === 'lobby' || m.phase === 'results') {
+    show('wait');
+    const stx = m.stations.map((s) => STATIONS[s].emoji + ' ' + STATIONS[s].name).join(' + ');
+    $('waitStation').textContent = stx ? 'Deine Station: ' + stx : '';
+    if (m.phase === 'results') {
+      const r = m.result;
+      $('waitText').textContent = `Feierabend! ${'⭐'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}  ·  🪙 ${r.coins}`;
+      $('startBtn').textContent = 'Nochmal!';
+    } else {
+      $('waitText').textContent = 'Du bist dabei! Warte, bis alle da sind.';
+      $('startBtn').textContent = 'Küche öffnen';
+    }
+    return;
+  }
+  show('play');
+  $('me').textContent = c.emoji + ' ' + m.name;
+  $('clock').textContent = m.phase === 'countdown' ? 'Gleich …' : `⏱ ${Math.floor(m.timeLeft / 60)}:${String(m.timeLeft % 60).padStart(2, '0')}`;
+  $('coins').textContent = '🪙 ' + m.coins;
+  const key = m.stations.join();
+  if (key !== tabsKey) {
+    tabsKey = key;
+    $('tabs').innerHTML = '';
+    for (const s of m.stations) {
+      const b = document.createElement('button'); b.dataset.s = s;
+      b.textContent = STATIONS[s].emoji + ' ' + STATIONS[s].name;
+      b.onclick = () => setTab(s);
+      $('tabs').append(b);
+    }
+    if (!m.stations.includes(tab)) setTab(m.stations[0]);
+    else setTab(tab);
+  }
+  hide($('tabs'), m.stations.length < 2);
+  for (const b of $('tabs').children) b.classList.toggle('todo', b.dataset.s !== tab && todo(b.dataset.s));
+  if (m.teig) showTeig(m.teig);
+  if (m.belag) showBelag(m.belag);
+  if (m.ofen) showOfen(m.ofen);
+  if (m.liefer) showLiefer(m.liefer);
+}
+
+function showTeig(t) {
+  const p = t.cur;
+  drawPz($('teigPz'), p, 170);
+  hide($('teigDough'), p);
+  hide(document.querySelector('#p-teig .trash'), !p);
+  hide($('teigRollBox'), !p || p.rolled >= 1);
+  hide($('teigSauce'), !p || p.rolled < 1 || p.sauce);
+  hide($('teigSend'), !p || !p.sauce);
+  $('teigSend').disabled = t.full;
+  $('teigSend').textContent = t.full ? 'Belag-Theke voll …' : 'Zum Belag ➜';
+  if (p) $('teigBar').style.width = p.rolled * 100 + '%';
+  $('teigMsg').textContent = !p ? 'Nimm dir einen Teig!'
+    : p.rolled < 1 ? (hasMotion() ? 'Handy vor und zurück kippen wie ein Nudelholz – oder tippen!' : 'Tippe schnell zum Ausrollen!')
+    : !p.sauce ? 'Welche Soße? Schau auf die Bestellungen!' : 'Fertig! Ab damit zum Belag.';
+}
+function showBelag(b) {
+  const p = b.cur;
+  drawPz($('belagPz'), p, 150);
+  hide(document.querySelector('#p-belag .trash'), !p);
+  $('belagMsg').textContent = !p ? 'Warte auf Teig vom Teig-Koch …' : (b.waiting ? `Noch ${b.waiting} warten` : 'Belege sie wie bestellt!');
+  for (const btn of $('belagTops').children) { btn.classList.toggle('on', !!p && p.tops.includes(btn.dataset.top)); btn.disabled = !p; }
+  $('belagSend').disabled = !p || !p.tops.length || b.full;
+  $('belagSend').textContent = b.full ? 'Ofen-Theke voll …' : 'In den Ofen ➜';
+}
+function showOfen(o) {
+  drawPz($('ofenNextPz'), o.next, 70);
+  const free = o.slots.includes(null);
+  $('ofenIn').disabled = !o.next || !free;
+  $('ofenIn').textContent = !o.next ? 'Nichts da' : free ? 'Rein 🔥' : 'Ofen voll';
+  $('ofenMsg').textContent = o.waiting > 1 ? `${o.waiting} Pizzen warten` : o.full ? 'Lieferung voll – erst ausliefern!' : '';
+  o.slots.forEach((p, i) => {
+    const s = slotEls[i];
+    drawPz(s.pz, p, 90);
+    s.mark.style.left = p ? `calc(${clamp(p.bake / s.max, 0, 1) * 100}% - 3px)` : '-10px';
+    s.btn.disabled = !p || o.full;
+    s.d.classList.toggle('ready', !!p && p.q === 'perfekt');
+    s.d.classList.toggle('danger', !!p && p.bake > BAKE_BURNT - 0.15);
+    s.btn.textContent = !p ? 'leer' : p.q === 'perfekt' ? 'Raus! 👍' : p.q === 'verbrannt' ? 'Raus! 💨' : 'Raus!';
+  });
+}
+let ordersKey = '';
+function showLiefer(l) {
+  const p = l.cur, r = l.ride;
+  drawPz($('lieferPz'), r ? null : p, 110);
+  hide($('lieferPz'), r);
+  const q = $('lieferQual');
+  hide(q, !p || r);
+  if (p) { q.className = 'qual ' + p.q + (r ? ' hide' : ''); q.textContent = p.q === 'perfekt' ? 'perfekt 👍' : p.q === 'roh' ? 'roh 😕' : 'verbrannt 💨'; }
+  hide($('rideBox'), !r);
+  hide($('lieferOrders'), r);
+  hide($('lieferTrash'), r || !p);
+  if (r) {
+    $('lieferMsg').textContent = `Unterwegs zu ${r.cust} #${r.num}`;
+    $('rideBar').style.width = r.prog * 100 + '%';
+    return;
+  }
+  $('lieferMsg').textContent = !p ? 'Warte auf Pizza aus dem Ofen …' : 'Für wen ist diese Pizza? Tippe den Gast an!' + (l.waiting ? ` (noch ${l.waiting})` : '');
+  const key = JSON.stringify([!!p, l.orders.map((o) => o.id)]);
+  if (key !== ordersKey) {
+    ordersKey = key;
+    $('lieferOrders').innerHTML = '';
+    for (const o of l.orders) {
+      const b = document.createElement('button');
+      const c = document.createElement('span'); c.className = 'c'; c.textContent = o.cust;
+      const n = document.createElement('span'); n.textContent = '#' + o.num;
+      const rc = document.createElement('span'); rc.className = 'r'; rc.textContent = recipe(o);
+      b.append(c, n, rc);
+      b.disabled = !p; b.style.opacity = p ? 1 : 0.5;
+      b.onclick = () => act('liefer', 'go', o.id);
+      $('lieferOrders').append(b);
+    }
+  }
+}
+
+connect();
+</script>
+</body>
+</html>

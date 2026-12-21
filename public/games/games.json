@@ -1,9 +1,10 @@
 [
   { "id": "kart", "name": "FlexoKart", "emoji": "🏎️", "color": "#ff4f8b",
     "desc": "Fun-Kart-Rennen für 1–4 Spieler", "display": "/games/kart/", "controller": "/games/kart/controller.html" },
+  { "id": "pizza", "name": "Pizza-Chaos", "emoji": "🍕", "color": "#e2412f",
+    "desc": "Zusammen Pizzen backen, 1–4 Köche", "display": "/games/pizza/", "controller": "/games/pizza/controller.html" },
   { "id": "crew", "name": "Raumschiff-Crew", "emoji": "🚀", "color": "#8f5bff",
     "desc": "Zurufen und drücken! 2–6 Spieler", "display": "/games/crew/", "controller": "/games/crew/controller.html" },
-  { "id": "bald1", "name": "Bald mehr …", "emoji": "🎲", "color": "#2e86ff", "desc": "Das nächste Spiel bauen wir noch", "soon": true },
   { "id": "kritzel", "name": "Kritzel-Raten", "emoji": "🖍️", "color": "#ffb020",
     "desc": "Einer malt, alle raten – 3–8 Spieler", "display": "/games/kritzel/", "controller": "/games/kritzel/controller.html" }
 ]
