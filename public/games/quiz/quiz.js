@@ -94,7 +94,6 @@ function wsSend(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); 
 function licht(m) { wsSend({ t: 'licht', ...m }); }
 const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const FRAGE_LICHT = { aktion: 'farbe', rgb: [20, 40, 200], hell: 120 };
-let lichtTense = false;
 function sendTo(to, msg) { if (to !== 'kb') wsSend({ ...msg, to }); }
 function sendPhase() { wsSend({ t: 'phase', phase: phase === 'lobby' || phase === 'final' ? 'lobby' : 'quiz' }); }
 function toMenu() { wsSend({ t: 'menu' }); }
@@ -161,7 +160,6 @@ function intro() {
 
 function question() {
   setPhase('question');
-  lichtTense = false;
   licht({ ...FRAGE_LICHT, effekt: 'None' });
   render(); pushAll();
   // Antworten nacheinander einblenden, dann freigeben
@@ -173,6 +171,7 @@ function question() {
       timerEnd = Date.now() + MODES[mode].time * 1000;
       render(); pushAll();
       startTimerBar(MODES[mode].time);
+      licht({ ...FRAGE_LICHT, hell: 150, effekt: 'Pulse' }); // Antwortzeit läuft
       tick();
     });
   };
@@ -184,7 +183,8 @@ function tick() {
   const left = Math.max(0, Math.ceil((timerEnd - Date.now()) / 1000));
   $('timerNum').textContent = left;
   document.body.classList.toggle('tense', left <= 5);
-  if (left <= 5 && !lichtTense) { lichtTense = true; licht({ ...FRAGE_LICHT, hell: 170, effekt: 'Pulse' }); }
+  // letzte 5 s: schneller pulsieren, selbst getaktet (Server lässt max. 2 Befehle/s durch)
+  if (left <= 5 && left > 0) licht({ ...FRAGE_LICHT, hell: Math.floor(Date.now() / 500) % 2 ? 210 : 60, effekt: 'None' });
   if (left <= 0) { suspense(); return; }
   later(250, tick);
 }
