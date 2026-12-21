@@ -1,0 +1,44 @@
+# Strecken als Datendateien
+
+Jede Strecke ist eine eigene Datei in diesem Ordner, die ein Objekt exportiert, und steht in `index.js`.
+Gebaut wird sie von `../engine/track.js`. Vorlage: `rebhuhnwegstrasse.js` (alle Möglichkeiten) und
+`sonnenwiesen-ring.js` (minimal). Maße in Metern, ein Kart fährt etwa 34 m/s.
+
+## Aufbau
+
+| Feld | Bedeutung |
+| --- | --- |
+| `id`, `name`, `emoji`, `desc` | Kennung und Anzeige |
+| `env` | Himmel/Nebel (`sky`, `fog`, `fogNear`, `fogFar`), Licht (`hemi`, `sun`, `sunPos`), Berge am Horizont (`mountains`), `clouds` |
+| `ground` | Grundfarbe, `hills: { amp, scale }` sanfte Hügel abseits der Strecke, `margin` |
+| `road` | Standard-Fahrbahn: `width`, `color`/`color2`, `line` (`none`/`dashed`/`solid`), `edge` (Randlinie), `curb` (Randstein-Farben) |
+| `ctrl` | Kontrollpunkte `[x, z, Höhe, { w: Breite, bank: Querneigung in Grad }]`, geschlossene Runde |
+| `zones` | Abschnitte ab Kontrollpunkt `from`: `name` (wird beim Einfahren angezeigt), `barrier`, `surface`, `road`, `ground`, `deco` |
+| `bumps`, `ramps` | Bodenwellen und Sprungschanzen im Höhenprofil |
+| `surfaces` | Abschnitte mit anderem Belag: `asphalt`, `grass` (langsam), `sand` (rutschig), `wood`, `path` |
+| `shortcuts` | Abkürzungen: `from`/`to` auf der Hauptstrecke, `via`-Punkte, `width`, `surface`, `barrier`, `gaps` (Lücke = Sprung), `terrain: false` (Steg übers Wasser), `props` |
+| `lakes` | Seen (Ellipse `x, z, rx, rz`, Wasserhöhe `level`) |
+| `rails` | Bahn (`kind: 'train'`) oder Straßenbahn (`'tram'`) als Linie. Kreuzungen mit der Strecke werden erkannt: auf gleicher Höhe = Übergang mit Schranken/Blinklicht, Schiene ≥ 4 m höher = Brücke |
+| `obstacles` | `walkers` (Tiere queren die Straße), `mover` (langsames Fahrzeug, Windschatten gibt Turbo) |
+| `items`, `boosts` | Reihen von Item-Boxen und Turbo-Felder |
+| `landmarks` | einzelne Deko-Teile mit Weltkoordinaten |
+
+Positionen längs der Strecke (`at`, `from`, `to`) gehen als Anteil der Runde (`0.25`),
+als Zonen-Anteil (`'see:0.5'`) oder relativ zu einem Kontrollpunkt (`'#14+20'` = 20 m nach Punkt 14).
+
+## Deko-Regeln (`zones[].deco`)
+
+- `row`: in festem Abstand (`every`) seitlich (`lat`) der Strecke, zur Straße gedreht.
+- `scatter`: zufällig verteilt, `per100` Stück pro 100 m, `lat: [min, max]`.
+- `field`: Fläche dicht füllen (z. B. Mais), `spacing`.
+- `gardens`: Vorgärten (Haus, Zaun, Briefkasten, Zwerg, Blumen, Bäume, Spielzeug).
+- `set`: einzelne Teile an bestimmten Stellen.
+
+Bauteile stehen in `../engine/props.js`. Zu nahe an der Fahrbahn wird nichts platziert (`clear`).
+
+## Grafik-Budget (Iris 540)
+
+Die Welt wird in Kacheln von 160 m geteilt; pro Ansicht werden nur Kacheln in Sichtweite gezeichnet,
+kleine Deko nur in der Nähe (`far` pro Bauteil). Jedes Bauteil kostet pro Kachel einen Zeichenaufruf,
+egal wie oft es vorkommt. Mit dem Messmodus (`?mess` oder Taste M) prüfen:
+unter 200 Aufrufe und 300.000 Dreiecke pro Ansicht.
