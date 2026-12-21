@@ -119,6 +119,7 @@ body.tense .beam { animation-duration: 2.2s; }
 #confetti i { position: absolute; top: -6vh; font-style: normal; font-size: 4vh; animation: fall linear infinite; }
 @keyframes fall { to { transform: translateY(115vh) rotate(540deg); } }
 .pod .tal { white-space: nowrap; }
+.pod { max-width: 15vw; text-align: center; overflow-wrap: anywhere; }
 #final > *:not(#confetti) { position: relative; z-index: 1; }
 #confetti { opacity: .75; }
 .rung .who span + span { margin-left: -1.2vh; }

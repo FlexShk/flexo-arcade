@@ -455,8 +455,9 @@ function drawOverlay(now) {
       g.globalAlpha = k;
       emoji(g, ['🥇', '🥈', '🥉', '🎈'][r.place - 1], W / 2 - 520, y, 80);
       token(g, r.p, W / 2 - 380, y, 48);
-      text(g, r.p.name, W / 2 - 300, y, 54, '#fff', 'left');
-      text(g, r.label, W / 2 + 230, y, 44, '#cfe6ff', 'right', false, 800);
+      // Name oben, Ergebnis darunter: nichts überdeckt sich, auch bei langen Namen
+      text(g, r.p.name, W / 2 - 300, y - 24, 50, '#fff', 'left', true, 900, 640);
+      text(g, r.label, W / 2 - 300, y + 30, 34, '#cfe6ff', 'left', false, 800, 640);
       if (r.reward != null) text(g, `+${r.reward} 🐚`, W / 2 + 560, y, 56, '#7dffa0', 'right');
       g.globalAlpha = 1;
     });
@@ -476,7 +477,7 @@ function drawOverlay(now) {
         const wx = x + (j - (winners.length - 1) / 2) * 130;
         const bounce = place === 1 ? Math.abs(Math.sin(age * 4)) * 24 : 0;
         token(g, r.p, wx, base - h - 90 - bounce, 64);
-        text(g, r.p.name, wx, base - h - 190 - bounce, 44);
+        text(g, r.p.name, wx, base - h - 190 - bounce, 44, '#fff', 'center', true, 900, winners.length > 1 ? 125 : 400);
         text(g, `🐚 ${r.p.shells}`, wx, base - h + 34, 36, '#1b1b3a', 'center', false);
       });
     }

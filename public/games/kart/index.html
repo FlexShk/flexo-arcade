@@ -41,6 +41,8 @@
   .row { display: flex; align-items: center; gap: 2vh; font-size: 4vh; font-weight: 800; padding: .8vh 0; }
   .row .p { width: 7vh; color: #ffd23f; }
   .row .t { margin-left: auto; opacity: .8; font-size: 3vh; }
+  .row > span { white-space: nowrap; flex-shrink: 0; }
+  .row > span:nth-child(3) { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head>
 <body>

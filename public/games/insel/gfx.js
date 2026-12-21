@@ -28,7 +28,7 @@ export function rr(g, x, y, w, h, r) {
 }
 
 // Text mit dunkler Kontur (gut lesbar am Fernseher)
-export function text(g, s, x, y, size, color = '#fff', align = 'center', outline = true, weight = 900) {
+export function text(g, s, x, y, size, color = '#fff', align = 'center', outline = true, weight = 900, maxW = undefined) {
   g.font = `${weight} ${size}px ${FONT}`;
   g.textAlign = align;
   g.textBaseline = 'middle';
@@ -36,10 +36,10 @@ export function text(g, s, x, y, size, color = '#fff', align = 'center', outline
     g.lineJoin = 'round';
     g.lineWidth = Math.max(3, size * 0.16);
     g.strokeStyle = '#1b1b3a';
-    g.strokeText(s, x, y);
+    g.strokeText(s, x, y, maxW);
   }
   g.fillStyle = color;
-  g.fillText(s, x, y);
+  g.fillText(s, x, y, maxW);
 }
 
 export function emoji(g, e, x, y, size) {
