@@ -45,6 +45,10 @@ function connect() {
 }
 const wsSend = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
 function sendTo(to, msg) { if (typeof to === 'number') wsSend({ ...msg, to }); }
+// Ambilight (LED-Leiste), Server drosselt und leitet an Home Assistant weiter
+const licht = (m) => wsSend({ t: 'licht', ...m });
+const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+let lichtTense = false;
 function buzz(id, ms = 80) { sendTo(id, { t: 'buzz', ms }); }
 // 'race' hält die Kiosk-VM wach, solange gespielt wird
 function sendPhase() { wsSend({ t: 'phase', phase: phase === 'lobby' || phase === 'end' ? 'lobby' : 'race' }); }
@@ -138,6 +142,7 @@ function startGame() {
   turn = 0; round = 1; used = new Set(); feed.length = 0;
   $('lobby').classList.remove('on');
   $('end').classList.remove('on');
+  licht({ aktion: 'farbe', rgb: [255, 230, 170], hell: 150, effekt: 'None' });
   nextTurn();
 }
 
@@ -161,6 +166,8 @@ function nextTurn() {
   clearBoard();
   setPhase('choose', CHOOSE_TIME);
   addFeed('info', `${d.name} ist dran mit Malen`);
+  lichtTense = false;
+  licht({ aktion: 'farbe', rgb: hexRgb(d.color), hell: 150, effekt: 'None' });
   buzz(d.id, 200);
   renderAll();
   pushStates();
@@ -198,6 +205,7 @@ function scoreRight(p) {
   let pts = Math.round((50 + 50 * frac) / 5) * 5;
   if (!firstRight) { pts += 20; firstRight = true; }
   p.got = true; p.gotPts = pts; p.score += pts;
+  licht({ aktion: 'blitz', rgb: hexRgb(p.color) });
   const d = players.get(drawerId);
   if (d) d.score += 15;
   addFeed('right', `${p.name} hat's erraten! +${pts}`);
@@ -258,6 +266,8 @@ function endTurn(why) {
 function endGame() {
   drawerId = null; word = '';
   setPhase('end', END_TIMEOUT);
+  const best = [...players.values()].sort((a, b) => b.score - a.score)[0];
+  if (best) licht({ aktion: 'farbe', rgb: hexRgb(best.color), hell: 190, effekt: 'Pulse' });
   renderAll();
   pushStates();
   for (const p of online()) buzz(p.id, 300);
@@ -283,6 +293,11 @@ function tick() {
     if (settings.mode === 'tippen' && letters >= 4) {
       const want = (frac < 0.5 ? 1 : 0) + (frac < 0.25 && letters >= 6 ? 1 : 0);
       if (revealed.size < want) revealLetter();
+    }
+    if (phaseEnds - t < 10 && !lichtTense) {
+      lichtTense = true;
+      const d = players.get(drawerId);
+      if (d) licht({ aktion: 'farbe', rgb: hexRgb(d.color), hell: 180, effekt: 'Pulse' });
     }
     if (t >= phaseEnds || (allGotAt && t - allGotAt > 1.5)) endTurn('time');
   } else if (phase === 'reveal' && t >= phaseEnds) nextTurn();

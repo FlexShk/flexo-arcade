@@ -241,6 +241,12 @@ function connect() {
   ws.onclose = () => setTimeout(connect, 1000);
 }
 function toMenu() { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'menu' })); }
+// Ambilight (LED-Leiste): Server leitet an Home Assistant weiter, gedrosselt
+function licht(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'licht', ...m })); }
+const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const TRACK_LICHT = { 'sonnenwiesen-ring': [60, 200, 80], rebhuhnwegstrasse: [255, 140, 40] };
+const trackLicht = () => TRACK_LICHT[trackId] || [80, 180, 255];
+let lichtLeader = null, lichtLastLap = false;
 function sendTo(to, msg) { if (ws && ws.readyState === 1 && typeof to === 'number') ws.send(JSON.stringify({ ...msg, to })); }
 
 function onMsg(m) {
@@ -468,6 +474,7 @@ function hit(k) {
   if (k.finished) return;
   if (k.shield > 0) { k.shield = 0; if (k.human) sendTo(k.pid, { t: 'buzz', ms: 60 }); return; }
   k.spin = 1.2; k.speed *= 0.3; k.boost = 0;
+  if (k.place === 1 && phase === 'race') licht({ aktion: 'blitz', rgb: [255, 230, 120] });
   if (k.human) { sendTo(k.pid, { t: 'buzz', ms: 300 }); beep(180, 0.3, 'sawtooth'); }
 }
 // Effekte, die die Strecke auslöst (Schranke, Rebhuhn, Traktor-Windschatten)
@@ -794,7 +801,12 @@ function step(dt) {
   if (phase === 'countdown') {
     const n = 3 - Math.floor(phaseTime);
     const prev = 3 - Math.floor(phaseTime - dt);
-    if (n !== prev || phaseTime === dt) { if (n > 0) beep(440, 0.15); else beep(880, 0.4); }
+    if (n !== prev || phaseTime === dt) {
+      if (n > 0) beep(440, 0.15); else beep(880, 0.4);
+      if (n === 3) { licht({ aktion: 'farbe', rgb: [255, 0, 0], hell: 160, effekt: 'None' }); lichtLeader = null; lichtLastLap = false; }
+      if (n === 1) licht({ aktion: 'farbe', rgb: [255, 200, 0], hell: 170, effekt: 'None' });
+      if (n === 0) { licht({ aktion: 'blitz', rgb: [0, 255, 0] }); licht({ aktion: 'farbe', rgb: trackLicht(), hell: 150, effekt: 'None' }); }
+    }
     msg.textContent = n > 0 ? n : 'LOS!';
     if (phaseTime >= 3) setPhase('race');
   } else if (phase === 'race') {
@@ -804,6 +816,14 @@ function step(dt) {
     updateWorld(dt);
     rankKarts();
     pushStates();
+    const lead = karts.find((k) => k.place === 1);
+    if (lead && phaseTime > 4 && !lead.finished) {
+      const last = lead.lap === LAPS;
+      if (lead !== lichtLeader || last !== lichtLastLap) {
+        lichtLeader = lead; lichtLastLap = last;
+        licht({ aktion: 'farbe', rgb: hexRgb(CHARS[lead.char].kart), hell: last ? 190 : 150, effekt: last ? 'Pulse' : 'None' });
+      }
+    }
     const humans = karts.filter((k) => k.human);
     const allDone = humans.length && humans.every((k) => k.finished);
     if (allDone && raceTime - firstHumanFinish > 2.5 || (firstHumanFinish !== null && raceTime - firstHumanFinish > 30)) showResults();
@@ -817,6 +837,12 @@ function step(dt) {
 
 function showResults() {
   setPhase('results');
+  const win = karts.find((k) => k.place === 1);
+  if (win) {
+    const rgb = hexRgb(CHARS[win.char].kart);
+    licht({ aktion: 'farbe', rgb, hell: 200, effekt: 'Strobe' });
+    setTimeout(() => { if (phase === 'results') licht({ aktion: 'farbe', rgb, hell: 180, effekt: 'Pulse' }); }, 1000);
+  }
   $('msg').textContent = '';
   const rows = $('resultRows'); rows.innerHTML = '';
   [...karts].sort((a, b) => a.place - b.place).forEach((k) => {
@@ -838,6 +864,7 @@ function backToLobby() {
   $('results').style.display = 'none';
   $('lobby').style.display = 'flex';
   setPhase('lobby');
+  licht({ aktion: 'farbe', rgb: trackLicht(), hell: 120, effekt: 'None' });
   renderLobby();
 }
 const fmtTime = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
