@@ -236,7 +236,7 @@ let ws;
 function connect() {
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
   ws = new WebSocket(`${proto}://${location.host}`);
-  ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', role: 'display', game: 'kart' }));
+  ws.onopen = () => { ws.send(JSON.stringify({ t: 'hello', role: 'display', game: 'kart' })); ws.send(JSON.stringify({ t: 'phase', phase })); };
   ws.onmessage = (e) => onMsg(JSON.parse(e.data));
   ws.onclose = () => setTimeout(connect, 1000);
 }
