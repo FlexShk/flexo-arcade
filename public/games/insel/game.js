@@ -385,6 +385,7 @@ function drawBoard(t, now) {
   B.popups = B.popups.filter((pp) => now - pp.t0 < 1400);
   for (const pp of B.popups) { const k = (now - pp.t0) / 1400; g.globalAlpha = 1 - k * k; text(g, pp.txt, pp.x, pp.y - k * 70, 46, pp.color); g.globalAlpha = 1; }
   drawHeader(t);
+  if (mode === 'final') return;
   // Legende
   panel(g, 30, H - 74, 1400, 56, 20, 'rgba(27,27,58,.7)');
   const leg = [['muschel', '+3'], ['falle', '−3'], ['glueck', 'Glück'], ['delfin', '+3 Felder'], ['strudel', '−3 Felder']];
@@ -446,7 +447,7 @@ function drawOverlay(now) {
       g.fillStyle = ['#ffd23f', '#d7dbe6', '#e0a060'][place - 1];
       const k = easeOut((age - (3 - place) * 0.5) / 0.6);
       rr(g, x - 190, base - h * k, 380, h * k, 18); g.fill();
-      text(g, String(place), x, base - h * k / 2, 110, '#1b1b3a', 'center', false);
+      text(g, String(place), x, base - h * k / 2 + 20, 90, '#1b1b3a', 'center', false);
       if (k < 1) continue;
       const winners = o.rows.filter((r) => r.place === place);
       winners.forEach((r, j) => {
@@ -454,7 +455,7 @@ function drawOverlay(now) {
         const bounce = place === 1 ? Math.abs(Math.sin(age * 4)) * 24 : 0;
         token(g, r.p, wx, base - h - 90 - bounce, 64);
         text(g, r.p.name, wx, base - h - 190 - bounce, 44);
-        text(g, `🐚 ${r.p.shells}`, wx, base - h - 10 - 0, 36, '#1b1b3a', 'center', false);
+        text(g, `🐚 ${r.p.shells}`, wx, base - h + 34, 36, '#1b1b3a', 'center', false);
       });
     }
     const rest = o.rows.filter((r) => r.place > 3);
