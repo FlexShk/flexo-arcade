@@ -3,25 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#1b1b3a">
+<meta name="theme-color" content="#120f2e">
 <title>Flexo Arcade</title>
+<link rel="stylesheet" href="/arcade.css">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-  html, body { margin: 0; min-height: 100%; background: #1b1b3a; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  body { display: flex; flex-direction: column; align-items: center; padding: 16px; gap: 14px; }
-  h1 { font-size: 30px; margin: 6px 0 0; color: #ffd23f; text-shadow: 3px 3px 0 #ff4f8b; letter-spacing: 1px; }
-  #status { opacity: .75; font-size: 15px; text-align: center; min-height: 18px; }
-  .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; width: min(640px, 100%); }
-  button { border: 0; border-radius: 20px; padding: 16px 10px; color: #fff; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; box-shadow: 0 6px 0 rgba(0,0,0,.35); }
-  button:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
-  button .e { font-size: 48px; }
-  button .n { font-size: 20px; font-weight: 900; }
-  button .d { font-size: 13px; opacity: .85; }
-  button:disabled { opacity: .35; }
+  html, body { margin: 0; min-height: 100%; color: #fff; font-family: var(--font); }
+  body { display: flex; flex-direction: column; align-items: center; padding: 20px 16px 28px; gap: 10px;
+    background: radial-gradient(420px 300px at 10% 0%, rgba(255,79,139,.25), transparent 70%), radial-gradient(420px 320px at 100% 100%, rgba(46,134,255,.22), transparent 70%), var(--ink);
+    background-attachment: fixed; }
+  .logo { font-size: 34px; margin-top: 4px; }
+  #status { opacity: .7; font-size: 15px; text-align: center; min-height: 18px; margin-bottom: 8px; }
+  .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; width: min(640px, 100%); }
+  button { position: relative; border: 0; padding: 0; border-radius: 18px; overflow: hidden; color: #fff; font: inherit; text-align: left;
+    background: #241e55; box-shadow: 0 8px 18px rgba(0,0,0,.4); transition: transform .1s; }
+  button:active { transform: scale(.96); }
+  button .pic { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; }
+  button .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  button .art { font-size: 6px; }
+  button .txt { display: block; padding: 9px 12px 12px; }
+  button .n { display: block; font-size: 18px; font-weight: 650; line-height: 1.1; }
+  button .d { display: block; font-size: 13px; opacity: .7; margin-top: 3px; }
+  button:disabled { opacity: .35; box-shadow: none; }
 </style>
 </head>
 <body>
-<h1>FLEXO ARCADE</h1>
+<h1 class="logo"><span class="a">FLEXO</span> <span class="b">ARCADE</span></h1>
 <div id="status">Verbinde …</div>
 <div class="games" id="games"></div>
 <script type="module">
@@ -30,9 +37,16 @@ let ws, myId = Number(sessionStorage.getItem('fk_id')) || 0;
 const games = await (await fetch('/games/games.json')).json();
 for (const g of games) {
   const b = document.createElement('button');
-  b.style.background = `linear-gradient(160deg, ${g.color}, #2c2c5a 80%)`;
   b.disabled = !!g.soon;
-  for (const [cls, txt] of [['e', g.emoji], ['n', g.name], ['d', g.desc]]) { const s = document.createElement('span'); s.className = cls; s.textContent = txt; b.append(s); }
+  const pic = document.createElement('span'); pic.className = 'pic';
+  const art = () => { const a = document.createElement('span'); a.className = 'art';
+    a.style.background = `linear-gradient(150deg, ${g.color || '#5a3fd0'}, #1d1850 85%)`;
+    const e = document.createElement('span'); e.className = 'emo'; e.textContent = g.emoji || '🎮'; a.append(e); return a; };
+  const src = g.cover || (g.soon ? null : `/games/${g.id}/cover.jpg`);
+  if (src) { const img = new Image(); img.alt = ''; img.src = src; img.onerror = () => img.replaceWith(art()); pic.append(img); } else pic.append(art());
+  const txt = document.createElement('span'); txt.className = 'txt';
+  for (const [cls, t] of [['n', g.name], ['d', g.soon ? 'Kommt bald' : g.desc]]) { const s = document.createElement('span'); s.className = cls; s.textContent = t; txt.append(s); }
+  b.append(pic, txt);
   b.onclick = () => ws && ws.readyState === 1 && ws.send(JSON.stringify({ t: 'launch', game: g.id }));
   $('games').append(b);
 }

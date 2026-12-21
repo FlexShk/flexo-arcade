@@ -3,6 +3,6 @@
     "desc": "Fun-Kart-Rennen für 1–4 Spieler", "display": "/games/kart/", "controller": "/games/kart/controller.html" },
   { "id": "insel", "name": "Inselhüpfer", "emoji": "🏝️", "color": "#18b6c9",
     "desc": "Würfeln, Muscheln sammeln, 5 Minispiele – 1–4", "display": "/games/insel/", "controller": "/games/insel/controller.html" },
-  { "id": "bald1", "name": "Bald mehr …", "emoji": "🎲", "color": "#2e86ff", "desc": "Das nächste Spiel bauen wir noch", "soon": true },
-  { "id": "bald2", "name": "Bald mehr …", "emoji": "⚽", "color": "#3ccf4e", "desc": "Platz für eine weitere Idee", "soon": true }
+  { "id": "kritzel", "name": "Kritzel-Raten", "emoji": "🖍️", "color": "#ffb020",
+    "desc": "Einer malt, alle raten – 3–8 Spieler", "display": "/games/kritzel/", "controller": "/games/kritzel/controller.html" }
 ]
