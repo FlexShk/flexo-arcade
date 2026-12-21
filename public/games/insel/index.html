@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flexo Inselhüpfer</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1677c9; font-family: system-ui, "Segoe UI", Roboto, sans-serif; color: #fff; cursor: none; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #lobby { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; gap: 4vw; }
+  #lobby .card { background: rgba(27,27,58,.85); border-radius: 32px; padding: 3vh 3vw; text-align: center; }
+  #title { font-size: 8vh; font-weight: 900; letter-spacing: .3vh; color: #ffd23f; text-shadow: .6vh .6vh 0 #ff4f8b; margin: 0 0 1vh; line-height: 1; }
+  #sub { font-size: 2.8vh; margin-bottom: 2vh; opacity: .9; }
+  #qr { width: 30vh; height: 30vh; background: #fff; border-radius: 18px; padding: 1vh; }
+  #url { font-size: 2.6vh; margin-top: 1vh; opacity: .9; }
+  #players { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5vh; min-width: 44vh; margin-top: 2vh; }
+  .pl { background: #2c2c5a; border-radius: 16px; padding: 1.2vh 1.5vh; font-size: 3vh; font-weight: 800; display: flex; align-items: center; gap: 1.2vh; border-left: 1.2vh solid #fff; }
+  .pl .e { font-size: 5vh; }
+  .pl.emptyslot { opacity: .35; }
+  .more { grid-column: span 2; font-size: 2.4vh; opacity: .8; }
+  #minis { display: grid; grid-template-columns: 1fr 1fr; gap: .8vh 2vw; text-align: left; font-size: 2.6vh; font-weight: 700; margin-top: 1.5vh; }
+  #hint { font-size: 2.6vh; margin-top: 2.5vh; line-height: 1.4; }
+  h3 { margin: 2.5vh 0 0; font-size: 3vh; color: #ffd23f; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="lobby">
+  <div class="card">
+    <div id="title">FLEXO<br>INSELHÜPFER</div>
+    <div id="sub">🎲 Würfeln · 🐚 Muscheln sammeln · 🎮 Minispiele</div>
+    <img id="qr" alt="QR-Code">
+    <div id="url"></div>
+  </div>
+  <div class="card">
+    <div style="font-size:4vh;font-weight:900">Spieler</div>
+    <div id="players"></div>
+    <h3>Minispiele (auch einzeln)</h3>
+    <div id="minis"></div>
+    <div id="hint">QR-Code scannen, Figur wählen und<br>am Handy das Inselspiel oder ein Minispiel starten!</div>
+  </div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

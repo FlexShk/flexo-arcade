@@ -35,6 +35,9 @@ const MIME = {
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
   '.json': 'application/json',
+  '.glb': 'model/gltf-binary',
+  '.gltf': 'model/gltf+json',
+  '.bin': 'application/octet-stream',
 };
 
 const STATIC = {
@@ -77,6 +80,13 @@ async function handler(req, res) {
     return;
   }
   if (STATIC[p]) return serveFile(res, STATIC[p]);
+  // Three.js-Zusatzmodule (glTF-Lader, BufferGeometryUtils) aus node_modules
+  if (p.startsWith('/vendor/jsm/')) {
+    const base = path.join(__dirname, 'node_modules/three/examples/jsm');
+    const f = path.normalize(path.join(base, p.slice('/vendor/jsm/'.length)));
+    if (!f.startsWith(base + path.sep) || !f.endsWith('.js')) { res.writeHead(403); res.end(); return; }
+    return serveFile(res, f);
+  }
   if (p.endsWith('/')) p += 'index.html';
   if (p === '/play' || p === '/p') p = '/play.html';
   const file = path.normalize(path.join(__dirname, 'public', p));

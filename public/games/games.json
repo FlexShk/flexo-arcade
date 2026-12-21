@@ -1,7 +1,14 @@
 [
   { "id": "kart", "name": "FlexoKart", "emoji": "🏎️", "color": "#ff4f8b",
     "desc": "Fun-Kart-Rennen für 1–4 Spieler", "display": "/games/kart/", "controller": "/games/kart/controller.html" },
-  { "id": "bald1", "name": "Bald mehr …", "emoji": "🎲", "color": "#2e86ff", "desc": "Das nächste Spiel bauen wir noch", "soon": true },
+  { "id": "pizza", "name": "Pizza-Chaos", "emoji": "🍕", "color": "#e2412f",
+    "desc": "Zusammen Pizzen backen, 1–4 Köche", "display": "/games/pizza/", "controller": "/games/pizza/controller.html" },
+  { "id": "quiz", "name": "Flexo Quiz", "emoji": "🏆", "color": "#ff9a1f",
+    "desc": "Quizshow für 1–8 Spieler", "display": "/games/quiz/", "controller": "/games/quiz/controller.html" },
+  { "id": "crew", "name": "Raumschiff-Crew", "emoji": "🚀", "color": "#8f5bff",
+    "desc": "Zurufen und drücken! 2–6 Spieler", "display": "/games/crew/", "controller": "/games/crew/controller.html" },
   { "id": "kritzel", "name": "Kritzel-Raten", "emoji": "🖍️", "color": "#ffb020",
-    "desc": "Einer malt, alle raten – 3–8 Spieler", "display": "/games/kritzel/", "controller": "/games/kritzel/controller.html" }
+    "desc": "Einer malt, alle raten – 3–8 Spieler", "display": "/games/kritzel/", "controller": "/games/kritzel/controller.html" },
+  { "id": "insel", "name": "Inselhüpfer", "emoji": "🏝️", "color": "#18b6c9",
+    "desc": "Würfeln, Muscheln sammeln, 5 Minispiele – 1–4", "display": "/games/insel/", "controller": "/games/insel/controller.html" }
 ]

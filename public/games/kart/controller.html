@@ -40,6 +40,13 @@
   #steerBar { position: fixed; bottom: 6px; left: 25%; width: 50%; height: 8px; background: #2c2c5a; border-radius: 4px; display: none; }
   #steerDot { position: absolute; top: -4px; width: 16px; height: 16px; border-radius: 50%; background: #ffd23f; left: calc(50% - 8px); }
   #rotate { display: none; }
+  #setup { display: none; background: #2c2c5a; border-radius: 18px; padding: 8px 12px; margin: 8px 0 2px; text-align: center; width: min(380px, 94vw); }
+  #setup .sr { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; }
+  #setup .val { flex: 1; font-size: 20px; font-weight: 800; }
+  #setup .val small { display: block; font-size: 13px; font-weight: 600; opacity: .75; }
+  .sbtn { border: 0; border-radius: 14px; background: #3d3d7a; color: #fff; font-size: 24px; font-weight: 900; width: 52px; height: 46px; }
+  .sbtn:active { background: #ffd23f; color: #1b1b3a; }
+  #raceInfo { font-size: 15px; opacity: .85; margin-top: 4px; text-align: center; }
   @media (orientation: landscape) and (max-height: 520px) {
     #join h1, #wait h1 { font-size: 24px; margin: 2px 0; }
     .chars { grid-template-columns: repeat(6, 1fr); width: min(720px, 96vw); gap: 8px; margin: 6px 0; }
@@ -47,6 +54,9 @@
     input { font-size: 18px; padding: 6px 12px; margin: 4px 0; }
     .big { font-size: 20px; padding: 8px 30px; margin-top: 4px; }
     #waitAvatar { font-size: 56px; }
+    #wait { flex-wrap: wrap; flex-direction: row; gap: 4px 16px; align-content: center; }
+    #wait h1 { width: 100%; text-align: center; }
+    #setup { margin: 0; }
   }
   @media (orientation: portrait) { #drive.on ~ #rotate { display: block; position: fixed; bottom: 10px; left: 0; right: 0; text-align: center; font-size: 14px; opacity: .7; } }
 </style>
@@ -65,8 +75,13 @@
 
 <div class="screen" id="wait">
   <div id="waitAvatar">🦊</div>
-  <h1 id="waitName">Funki</h1>
+  <h1 id="waitName">Strizzi</h1>
   <div class="muted" id="waitText">Du bist dabei! Halte das Handy quer.</div>
+  <div id="setup">
+    <div class="sr"><button class="sbtn" id="trPrev">◀</button><div class="val" id="trName">…</div><button class="sbtn" id="trNext">▶</button></div>
+    <div class="sr"><button class="sbtn" id="lapMinus">−</button><div class="val" id="lapVal">3 Runden</div><button class="sbtn" id="lapPlus">+</button></div>
+  </div>
+  <div id="raceInfo"></div>
   <button class="big" id="startBtn">Rennen starten</button>
   <button class="big" id="menuBtn" style="background:#3d3d7a;color:#fff;box-shadow:0 6px 0 #22224a;font-size:18px;padding:10px 24px">Zum Menü</button>
   <button class="big" id="changeBtn" style="background:#3d3d7a;color:#fff;box-shadow:0 6px 0 #22224a;font-size:18px;padding:10px 24px">Figur wechseln</button>
@@ -93,6 +108,7 @@
 
 <script type="module">
 import { CHARS, ITEMS } from './chars.js';
+import { TRACKS, LAPS_MIN, LAPS_MAX } from './tracks/index.js';
 
 const $ = (id) => document.getElementById(id);
 const show = (id) => { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); };
@@ -140,7 +156,30 @@ function onMsg(m) {
 }
 
 function sendJoin() {
-  send({ t: 'join', name: $('name').value.trim() || CHARS[char].name, char });
+  send({ t: 'join', name: $('name').value.trim() || CHARS[char].short || CHARS[char].name, char });
+}
+
+// Strecke und Runden (nur das Handy des ersten Spielers darf wählen)
+let setupState = { track: TRACKS[0].id, laps: 3 };
+function sendSetup(ch) { send({ t: 'setup', ...ch }); }
+function cycle(dir) {
+  const i = TRACKS.findIndex((t) => t.id === setupState.track);
+  sendSetup({ track: TRACKS[(i + dir + TRACKS.length) % TRACKS.length].id });
+}
+$('trPrev').onclick = () => cycle(-1);
+$('trNext').onclick = () => cycle(1);
+$('lapMinus').onclick = () => sendSetup({ laps: Math.max(LAPS_MIN, setupState.laps - 1) });
+$('lapPlus').onclick = () => sendSetup({ laps: Math.min(LAPS_MAX, setupState.laps + 1) });
+function showSetup(m) {
+  setupState = { track: m.track, laps: m.laps };
+  const t = TRACKS.find((x) => x.id === m.track) || TRACKS[0];
+  const lapTxt = `${m.laps} ${m.laps === 1 ? 'Runde' : 'Runden'}`;
+  $('trName').innerHTML = '';
+  $('trName').append(`${t.emoji} ${t.name}`);
+  const sm = document.createElement('small'); sm.textContent = m.building ? 'wird gebaut …' : `${String(t.km).replace('.', ',')} km · ${t.level}`; $('trName').append(sm);
+  $('lapVal').textContent = lapTxt;
+  $('setup').style.display = m.host ? 'block' : 'none';
+  $('raceInfo').textContent = m.host ? 'Du wählst Strecke und Runden.' : `${t.emoji} ${t.name} · ${lapTxt}`;
 }
 
 $('joinBtn').onclick = () => {
@@ -228,6 +267,7 @@ function applyState(m) {
     show('wait');
     $('waitText').textContent = m.phase === 'results' ? `Ziel! Platz ${m.place}` : 'Du bist dabei! Halte das Handy quer.';
     $('startBtn').textContent = m.phase === 'results' ? 'Nochmal!' : 'Rennen starten';
+    if (m.track) showSetup(m);
   } else {
     show('drive');
     const it = m.item ? ITEMS[m.item] : null;

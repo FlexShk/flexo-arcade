@@ -2,7 +2,8 @@
 
 Eigene Partyspiele für den NUC am Fernseher. Die Handys im WLAN sind die Controller
 (QR-Code scannen, kein App-Download). Erstes Spiel: **FlexoKart**, ein Fun-Kart-Rennen
-mit eigenen Figuren (Funki, Pieks, Frosti, Hopsi, Flausch, Brummi).
+mit eigenen Figuren (Strizzi Fuchs, Stachel-Schorsch, Frack-Franz, Quaktus Maximus,
+Hasenfuß Hansi, Bierbauch Bertl).
 
 ## Aufbau
 
@@ -16,8 +17,24 @@ mit eigenen Figuren (Funki, Pieks, Frosti, Hopsi, Flausch, Brummi).
   anderer Pfad über `"cover"` in games.json. Ohne Bild zeigt das Menü Farbe + Emoji.
   Das Startmenü zeigt 4×2 Kacheln und blättert bei mehr Spielen weiter.
 - `public/games/kart/` – FlexoKart (Three.js, Split-Screen bis 4 Spieler, CPU-Fahrer).
+  - `game.js` Spiellogik, `chars.js` Figuren, `controller.html` Handy.
+  - `engine/` Strecken-Engine: `track.js` baut eine Strecke aus einer Datendatei
+    (Höhenprofil, Gelände, Abkürzungen, Bahnübergänge, Hindernisse), `path.js` Fahrlinien,
+    `props.js` Deko-Baukasten, `bake.js` Zusammenbacken für wenige Zeichenaufrufe,
+    `perf.js` Messmodus und automatische Auflösung, `models.js` glTF-Lader für Blender-Figuren.
+  - `tracks/` Strecken als Datendateien, Liste in `tracks/index.js` (siehe `tracks/README.md`).
+  - `models/` Blender-Modelle der Figuren (siehe `models/README.md`).
+- `public/games/insel/` – Flexo Inselhüpfer (2D-Canvas): Würfel-Brettspiel auf einer Inselkarte plus
+  5 Minispiele (Schüttel-Rakete, Tipp-Wettlauf, Kipp-Murmel, Reaktions-Duell, Schatztaucher), auch einzeln.
+  Tastatur am TV zum Testen: K = Tastaturspieler, Enter = Inselspiel, 1–5 = Minispiel, Leertaste = Aktion.
 - `public/games/kritzel/` – Kritzel-Raten (3–8 Spieler, einer malt am Handy, die anderen raten).
   Begriffe in `words.js`, neue Kategorien dort einfach anhängen.
+- `public/games/crew/` – Raumschiff-Crew (Canvas 2D, 2–6 Spieler): jedes Handy hat eigene Schalter,
+  die Anweisungen betreffen meist die Schalter der anderen – zurufen! Tempo Gemütlich/Normal/Turbo,
+  Begriffe Erwachsene (Technik-Sprache, Standard) oder Kinder (Quatsch-Namen).
+- `public/games/pizza/` – Pizza-Chaos (2D-Canvas, kooperativ: Teig, Belag, Ofen, Lieferung, 1–4 Köche).
+- `public/games/quiz/` – Flexo Quiz, Quizshow mit Gewinnleiter für 1–8 Spieler. Fragen stehen in
+  `fragen.json` (erste Antwort = richtig, `stufe` 1–3, optional `bild` als Emoji oder Bildpfad und `info`).
 - `deploy/setup-vm.sh` – Ersteinrichtung der Kiosk-VM (Debian 13, cage + Chromium).
 - `deploy/update.sh` – neue Version in der VM einspielen.
 
@@ -28,8 +45,11 @@ npm install
 node server.js        # Fernseher: http://localhost:8080  Handy: http://<IP>:8080/play
 ```
 
-Tastatur am Fernseher: K = Tastaturspieler, Pfeile, Leertaste = Gegenstand, Enter = Start, Esc = Menü.
-Grafik: `?q=eco` (720p), `?q=hoch` (Kantenglättung + 60 fps).
+Tastatur am Fernseher: K = Tastaturspieler, Pfeile, Leertaste = Gegenstand, Enter = Start, Esc = Menü,
+T = Strecke wechseln, + / − = Runden (1–5), M = Messmodus.
+Strecke und Runden wählt sonst das Handy des ersten Spielers (oder Gamepad: Steuerkreuz in der Lobby).
+Grafik: `?q=eco` (720p), `?q=hoch` (Kantenglättung + 60 fps), `?mess` (Messmodus an),
+`?autores=0` (keine automatische Auflösung), `?strecke=<id>` (Strecke direkt wählen).
 
 ## Betrieb
 

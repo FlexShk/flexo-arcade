@@ -1,3 +1,4 @@
 node_modules/
 cert/
 *.log
+*.blend1

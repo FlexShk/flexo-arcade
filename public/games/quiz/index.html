@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flexo Quiz</title>
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body>
+<div id="bg"><div class="beam b1"></div><div class="beam b2"></div><div class="beam b3"></div></div>
+
+<!-- Lobby -->
+<section id="lobby" class="scr on">
+  <div class="logo big"><span class="star">★</span>FLEXO<b>QUIZ</b><span class="star">★</span></div>
+  <div class="tag">Klettere die Flexo-Leiter hinauf bis zu <b>100.000 Taler</b>!</div>
+  <div class="lobbyRow">
+    <div class="joinBox">
+      <img id="qr" alt="QR-Code">
+      <div>
+        <div>📱 QR-Code scannen oder</div>
+        <div><b id="url"></b> öffnen</div>
+        <div class="small">1–8 Spieler · Antwort am Handy</div>
+      </div>
+    </div>
+    <div class="modeBox">
+      <div class="small">Fragen für</div>
+      <div id="modeName" class="modeName"></div>
+      <div class="small">am Handy umstellen</div>
+    </div>
+  </div>
+  <div id="lobbyPlayers" class="lobbyPlayers"></div>
+  <div id="lobbyHint" class="hint">Warte auf Mitspieler …</div>
+</section>
+
+<!-- Spiel -->
+<section id="game" class="scr">
+  <div class="main">
+    <div class="top">
+      <div class="logo small"><span class="star">★</span>FLEXO<b>QUIZ</b></div>
+      <div id="qNo" class="qNo"></div>
+    </div>
+    <div id="intro" class="intro"></div>
+    <div id="qCard" class="qCard">
+      <div id="qImg" class="qImg"></div>
+      <div id="qText" class="qText"></div>
+    </div>
+    <div id="answers" class="answers"></div>
+    <div class="timer" id="timer"><div id="timerBar"></div><span id="timerNum"></span></div>
+    <div id="info" class="info"></div>
+    <div id="players" class="players"></div>
+  </div>
+  <div class="ladder" id="ladder"></div>
+  <div id="toast" class="toast"></div>
+</section>
+
+<!-- Siegerehrung -->
+<section id="final" class="scr">
+  <div class="logo"><span class="star">★</span>FLEXO<b>QUIZ</b><span class="star">★</span></div>
+  <div id="champ" class="champ"></div>
+  <div id="podium" class="podium"></div>
+  <div class="hint">Am Handy: <b>Nochmal</b> oder <b>Zum Menü</b></div>
+  <div id="confetti"></div>
+</section>
+
+<script type="module" src="quiz.js"></script>
+</body>
+</html>
