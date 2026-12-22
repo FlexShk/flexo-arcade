@@ -26,6 +26,8 @@ Gebaut wird sie von `../engine/track.js`. Vorlage: `rebhuhnwegstrasse.js` (alle 
 | `landmarks` | einzelne Deko-Teile mit Weltkoordinaten |
 | `details` | Funktion `(track) => {}` für alles, was die Regeln nicht können (Schilder mit Schrift, Wege, bewegte Deko). Läuft einmal, bevor die Kacheln fertig gebaut werden. Bewegtes als `track.dynamic.push((time) => {})`. Vorlage: `rebhuhnwegstrasse-details.js` |
 
+Eigene Bergform: `ground.height: (x, z) => Meter` ersetzt `hills` (Beispiel: `poestlingberg-spirale.js`).
+
 Positionen längs der Strecke (`at`, `from`, `to`) gehen als Anteil der Runde (`0.25`),
 als Zonen-Anteil (`'see:0.5'`) oder relativ zu einem Kontrollpunkt (`'#14+20'` = 20 m nach Punkt 14).
 
