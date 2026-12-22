@@ -53,6 +53,7 @@ export class Track {
     this.buildItems();
     this.buildObstacles();
     this.buildEnv();
+    if (data.details) data.details(this);   // eigene Extras der Strecke (siehe tracks/README.md)
     this.finishTiles();
     this.buildTime = performance.now() - t0;
   }
@@ -75,6 +76,7 @@ export class Track {
     for (const sf of d.surfaces || []) { const s0 = this.at(sf.from), s1 = this.at(sf.to); main.mark(main.SURF, s0, s1 < s0 ? s1 + this.LEN : s1, SURF[sf.surface]); }
     for (const b of d.bumps || []) main.addBump(this.at(b.at), b.h ?? 0.25, b.len ?? 6);
     for (const r of d.ramps || []) this.addRamp(main, this.at(r.at), r.h, r.up ?? 14, r.down ?? 3);
+    for (const b of d.bridges || []) { main.NOTERRAIN ||= new Uint8Array(main.N); main.mark(main.NOTERRAIN, this.at(b.from), this.at(b.to), 1); }   // Brücke: Gelände bleibt unten
     // Abkürzungen
     this.shortcuts = [];
     for (const sc of d.shortcuts || []) {
@@ -218,7 +220,7 @@ export class Track {
   // ---------------------------------------------------------------- Gelände
   baseHeight(x, z) {
     const g = this.data.ground || {}, hl = g.hills || { amp: 0, scale: 300 };
-    let h = 0;
+    let h = g.height ? g.height(x, z) : 0;       // eigene Geländeform der Strecke (statt hills)
     if (hl.amp) {
       const s = hl.scale;
       h = hl.amp * (0.6 * Math.sin(x / s * 1.3 + 1.7) * Math.cos(z / s * 0.9 + 0.4) + 0.4 * Math.sin((x + z) / s * 2.1 + 0.3)) + (hl.base || 0);
@@ -1062,6 +1064,7 @@ export class Track {
         }
       }
     }
+    if (this.data.update) this.data.update(this, dt, time, karts, fx);   // Bewegtes und Hindernisse der Strecke
   }
 
   // Was liegt vor dem Kart? (für die Computerfahrer)
