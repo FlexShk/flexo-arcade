@@ -22,6 +22,8 @@ Hasenfuß Hansi, Bierbauch Bertl).
     (Höhenprofil, Gelände, Abkürzungen, Bahnübergänge, Hindernisse), `path.js` Fahrlinien,
     `props.js` Deko-Baukasten, `bake.js` Zusammenbacken für wenige Zeichenaufrufe,
     `perf.js` Messmodus und automatische Auflösung, `models.js` glTF-Lader für Blender-Figuren.
+  - `engine/wetter.js` Wetter und Nacht, legt sich über jede Strecke; wie rutschig es ist, steht in `wetterliste.js`.
+    Sonne + Tag lässt die Strecke genau so, wie sie sich selbst vorgibt (auch einen eigenen Abendhimmel).
   - `tracks/` Strecken als Datendateien, Liste in `tracks/index.js` (siehe `tracks/README.md`).
   - `models/` Blender-Modelle der Figuren (siehe `models/README.md`).
 - `public/games/insel/` – Flexo Inselhüpfer (2D-Canvas): Würfel-Brettspiel auf einer Inselkarte plus
@@ -49,7 +51,11 @@ Tastatur am Fernseher: K = Tastaturspieler, Pfeile, Leertaste = Gegenstand, Ente
 T = Strecke wechseln, + / − = Runden (1–5), M = Messmodus.
 Strecke und Runden wählt sonst das Handy des ersten Spielers (oder Gamepad: Steuerkreuz in der Lobby).
 Grafik: `?q=eco` (720p), `?q=hoch` (Kantenglättung + 60 fps), `?mess` (Messmodus an),
-`?autores=0` (keine automatische Auflösung), `?strecke=<id>` (Strecke direkt wählen).
+`?autores=0` (keine automatische Auflösung), `?strecke=<id>` (Strecke direkt wählen),
+`?wetter=regen|schnee|sonne`, `?nacht=1`.
+
+Wetter und Tageszeit wählt ebenfalls das Handy des ersten Spielers, am Fernseher W (Sonne, Regen, Schnee) und
+N (Tag/Nacht), am Gamepad in der Lobby X und Y.
 
 ## Testen
 
