@@ -47,7 +47,7 @@ function setPhase(phase) { raw({ t: 'phase', phase }); }
 // Ambilight (LED-Leiste), Server drosselt und leitet an Home Assistant weiter
 function licht(m) { raw({ t: 'licht', ...m }); }
 const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const MINI_LICHT = [[255, 60, 160], [255, 180, 0], [120, 60, 255], [0, 220, 120], [255, 90, 30]];
+const MINI_LICHT = [[255, 60, 160], [255, 180, 0], [120, 60, 255], [0, 220, 120], [255, 90, 30], [255, 120, 0], [0, 170, 255]];
 let lichtLetzte = false;
 function toMenu() { raw({ t: 'menu' }); }
 function sendTo(id, msg) { if (id != null && id !== 'kb') raw({ ...msg, to: id }); }
@@ -296,7 +296,7 @@ async function landEffect(p, run) {
 
 // ---------- Minispiel -----------------------------------------------------------
 async function playMini(def, run, rewards) {
-  const api = { players, sendUi: (p, u) => ui(p, u) };
+  const api = { players, sendUi: (p, u) => ui(p, u), buzz, blitz: (rgb) => licht({ aktion: 'blitz', rgb }) };
   mini = def.create(api); miniRunning = false;
   overlay = { kind: 'intro', def, t0: performance.now() };
   for (const p of players) ui(p, { mode: 'msg', emoji: def.emoji, title: def.name, text: def.howto });
@@ -552,7 +552,7 @@ const ml = $('minis');
 for (const m of MINIS) { const d = document.createElement('div'); d.textContent = `${m.emoji} ${m.name}`; ml.append(d); }
 
 // ---------- Tastatur am Fernseher (zum Testen) ---------------------------------------
-// K = Tastaturspieler, Enter = Inselspiel (5 Runden), 1–5 = Minispiel, Leertaste/Pfeile = Aktion, Esc = Menü
+// K = Tastaturspieler, Enter = Inselspiel (5 Runden), 1–7 = Minispiel, Leertaste/Pfeile = Aktion, Esc = Menü
 let kbAlt = 'L';
 addEventListener('keydown', (e) => {
   if (e.code === 'KeyK' && !lobby.has('kb')) { lobby.set('kb', { id: 'kb', name: 'Tastatur', char: lobby.size % CHARS.length }); if (mode === 'lobby') renderLobby(); }
@@ -572,6 +572,8 @@ addEventListener('keydown', (e) => {
     else if (u.mode === 'taplr') { act({ a: 'tap', s: kbAlt }); kbAlt = kbAlt === 'L' ? 'R' : 'L'; }
     else if (u.mode === 'button') act({ a: 'hit' });
     else if (u.mode === 'chests') act({ a: 'pick', i: rndInt(0, (u.n || 5) - 1) });
+    else if (u.mode === 'bomb' && u.hot) act({ a: 'throw', i: pick(u.targets).i });
+    else if (u.mode === 'tilt' && u.boost) act({ a: 'boost' });
     else if (u.mode === 'end') act({ a: 'again' });
   }
   if (u.mode === 'choose' && e.code === 'ArrowDown') act({ a: 'choose', i: 1 });

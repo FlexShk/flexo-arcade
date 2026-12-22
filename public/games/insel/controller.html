@@ -55,6 +55,19 @@
   #stick { width: 240px; height: 240px; border-radius: 50%; background: #2c2c5a; border: 6px solid #3d3d7a; position: relative; touch-action: none; }
   #knob { position: absolute; width: 90px; height: 90px; border-radius: 50%; background: #ffd23f; left: 75px; top: 75px; box-shadow: 0 6px 0 #c79a00; }
   .small { font-size: 14px; padding: 6px 12px; border-radius: 10px; border: 0; background: #2c2c5a; }
+  #boost { display: none; width: min(320px, 84vw); padding: 20px 0; border: 0; border-radius: 26px; background: #ff4f8b; font-size: 34px; font-weight: 900; box-shadow: 0 8px 0 #a3204f; touch-action: none; }
+  #boost.on { display: block; }
+  #boost.cool { background: #6a4a68; box-shadow: 0 2px 0 #432c42; transform: translateY(6px); }
+  /* Heiße Bombe */
+  #bomb { background: radial-gradient(circle at 50% 28%, #34346e, #1b1b3a 70%); }
+  #bomb.hot { background: radial-gradient(circle at 50% 28%, #ff9a2e, #d6242c 65%); }
+  #bombIcon { font-size: 104px; line-height: 1.1; opacity: .35; }
+  #bomb.hot #bombIcon { opacity: 1; animation: wob .16s infinite; }
+  #bomb.hot h2 { color: #fff; }
+  #bombBox { display: flex; gap: 12px; width: min(440px, 94vw); }
+  #bombBox button { flex: 1 1 0; min-width: 0; border: 4px solid #fff; border-radius: 24px; padding: 14px 4px; font-size: 17px; font-weight: 800; box-shadow: 0 8px 0 rgba(0,0,0,.35); touch-action: none; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 3px rgba(0,0,0,.5); }
+  #bombBox button span { display: block; font-size: 58px; line-height: 1.25; }
+  #bomb:not(.hot) #bombBox button { opacity: .4; border-color: transparent; }
   /* Reaktion */
   #hit { width: min(320px, 82vw); height: min(320px, 82vw); border-radius: 50%; border: 0; font-size: 38px; font-weight: 900; color: #fff; box-shadow: 0 10px 0 rgba(0,0,0,.4); touch-action: none; }
   #hit.red { background: #e5484d; } #hit.green { background: #24c15a; } #hit.gray { background: #555577; }
@@ -120,13 +133,21 @@
 </div>
 
 <div class="screen" id="tilt">
-  <h2>Kippen!</h2>
+  <h2 id="tiltTitle">Kippen!</h2>
   <div class="muted" id="tiltText">Handy flach halten und neigen.</div>
   <div id="stick"><div id="knob"></div></div>
+  <button id="boost"></button>
   <div class="row">
     <button class="small" id="tiltPerm" style="display:none">Kippsensor erlauben</button>
     <button class="small" id="invBtn">Richtung umdrehen</button>
   </div>
+</div>
+
+<div class="screen" id="bomb">
+  <div id="bombIcon">💣</div>
+  <h2 id="bombTitle"></h2>
+  <div class="muted" id="bombText"></div>
+  <div id="bombBox"></div>
 </div>
 
 <div class="screen" id="button">
@@ -255,8 +276,27 @@ function applyUi(u) {
     lastSide = null; markLR(); show('lr');
   } else if (u.mode === 'tilt') {
     $('tiltPerm').style.display = needPerm() ? '' : 'none';
-    $('tiltText').textContent = motionOk ? 'Handy flach halten und neigen – oder den gelben Knopf ziehen.' : 'Zieh den gelben Knopf in die Richtung, in die die Murmel rollen soll.';
+    $('tiltTitle').textContent = u.boost ? u.title : 'Kippen!';
+    $('boost').textContent = u.boost || ''; $('boost').className = u.boost ? 'on' : '';
+    $('tiltText').textContent = u.hint || (motionOk ? 'Handy flach halten und neigen – oder den gelben Knopf ziehen.' : 'Zieh den gelben Knopf in die Richtung, in die die Murmel rollen soll.');
+    lastTilt = ''; // neue Runde: Neigung auf jeden Fall neu schicken
     stick.x = stick.y = 0; drawKnob(0, 0); show('tilt');
+  } else if (u.mode === 'bomb') {
+    $('bomb').classList.toggle('hot', !!u.hot);
+    $('bombTitle').textContent = u.hot ? 'Schnell weg damit!' : 'Puh …';
+    $('bombText').textContent = u.hot ? 'Tippe, zu wem du sie wirfst!' : 'Gerade hast du sie nicht. Halte dich bereit!';
+    // Knöpfe nur neu bauen, wenn sich die Mitspieler ändern: so bleibt jeder an seinem Platz
+    const key = u.targets.map((o) => `${o.i}${o.name}${o.color}`).join('|'), box = $('bombBox');
+    if (box.dataset.key !== key) {
+      box.dataset.key = key; box.innerHTML = '';
+      for (const o of u.targets) {
+        const b = document.createElement('button'); b.style.background = o.color;
+        const s = document.createElement('span'); s.textContent = o.emoji; b.append(s, o.name);
+        b.addEventListener('pointerdown', (e) => { e.preventDefault(); act({ a: 'throw', i: o.i }); });
+        box.append(b);
+      }
+    }
+    show('bomb');
   } else if (u.mode === 'button') {
     $('hit').className = u.color; $('hit').textContent = u.label; show('button');
     if (u.color === 'green') navigator.vibrate?.(60);
@@ -372,6 +412,14 @@ setInterval(() => {
   const key = `${x.toFixed(2)}|${y.toFixed(2)}`;
   if (key !== lastTilt) { lastTilt = key; act({ a: 'tilt', x: +x.toFixed(2), y: +y.toFixed(2) }); }
 }, 50);
+
+// Schwung holen (Sumo-Schwimmreifen)
+$('boost').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if ($('boost').classList.contains('cool')) return;
+  act({ a: 'boost' }); navigator.vibrate?.(40);
+  $('boost').classList.add('cool'); setTimeout(() => $('boost').classList.remove('cool'), 1800);
+});
 
 // Reaktion
 $('hit').addEventListener('pointerdown', (e) => { e.preventDefault(); act({ a: 'hit' }); });
