@@ -80,7 +80,6 @@ export class Track {
     for (const b of d.bridges || []) { main.NOTERRAIN ||= new Uint8Array(main.N); main.mark(main.NOTERRAIN, this.at(b.from), this.at(b.to), 1); }   // Brücke: Gelände bleibt unten
     for (const r of d.ramps || []) this.addRamp(main, this.at(r.at), r.h, r.up ?? 14, r.down ?? 3);
     this.trestles = (d.trestle || []).map((tr) => this.addTrestle(main, tr));
-    for (const b of d.bridges || []) { main.NOTERRAIN ||= new Uint8Array(main.N); main.mark(main.NOTERRAIN, this.at(b.from), this.at(b.to), 1); }   // Brücke: Gelände bleibt unten
     // Abkürzungen
     this.shortcuts = [];
     for (const sc of d.shortcuts || []) {
