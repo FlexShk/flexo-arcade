@@ -39,6 +39,14 @@ const SIGNS = {
   bus: [192, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); circ(g, '#2a9a4a', 96, 62, 54); circ(g, '#ffd23f', 96, 62, 44); text(g, 'H', 96, 66, 64, '#2a9a4a'); text(g, 'Pichling', 96, 142, 38, '#111'); text(g, '11 · 19 · 105', 96, 190, 28, '#1f4fa8'); }],
   tram: [512, 128, plate('Linie 2 · solarCity', '#e8202a', '#ffffff', '#ffffff', 52)],
   volkshaus: [512, 96, plate('Volkshaus', '#4a9c58', '#ffffff', '#ffffff', 60)],
+  tafel: [512, 192, (g, w, h) => {                       // schwarze Tafelwand mit Kreidezeichnungen
+    g.fillStyle = '#25252b'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f4f4f0'; g.lineWidth = 4; g.lineCap = 'round';
+    const L = (...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
+    L(60, 170, 66, 110, 80, 66); for (const [x, y] of [[36, 48], [30, 76], [122, 44], [130, 74], [84, 28]]) { g.beginPath(); g.moveTo(80, 66); g.quadraticCurveTo((80 + x) / 2, Math.min(66, y) - 14, x, y); g.stroke(); }
+    L(170, 140, 262, 140, 244, 166, 188, 166, 170, 140); L(214, 140, 214, 44, 256, 128, 214, 128); L(206, 128, 206, 60, 178, 128, 206, 128);
+    g.beginPath(); g.arc(340, 100, 46, Math.PI, 0); g.stroke(); L(294, 100, 386, 100); L(340, 54, 340, 168); L(420, 168, 480, 100); L(420, 120, 480, 168);
+    g.beginPath(); g.arc(456, 48, 20, 0, 7); g.stroke(); for (let i = 0; i < 8; i++) { const c = Math.cos(i * 0.785), s = Math.sin(i * 0.785); L(456 + c * 27, 48 + s * 27, 456 + c * 38, 48 + s * 38); }
+  }],
   aquapark: [512, 128, plate('AQUAPARK', '#2a7fe0', '#ffffff', '#ffffff', 80)],
   tortuga: [768, 224, (g, w, h) => {
     g.fillStyle = '#5a3418'; g.fillRect(0, 0, w, h); g.fillStyle = '#7a4a22'; for (let i = 0; i < 4; i++) g.fillRect(8, 8 + i * 53, w - 16, 48);
@@ -115,7 +123,7 @@ export function details(t) {
   const zone = (id) => t.zones.find((z) => z.id === id);
   const face = (i, sg) => Math.atan2(-sg * m.NX[i], -sg * m.NZ[i]);
   const pick = (a) => a[Math.floor(R() * a.length)];
-  const PASTEL = ['#fff2d6', '#ffe0e0', '#e0f0ff', '#e8ffe0', '#fff8b8', '#ffe0c0', '#ffffff'];
+  const PASTEL = ['#ffffff', '#fff6e4', '#ffffff', '#ffeed0', '#f4f0ea', '#fff4b8', '#ffe4d0', '#e8f2ea'];   // überwiegend helle Häuser wie im Luftbild
   const CARS = ['#e8402f', '#2e7be0', '#ffffff', '#ffc832', '#4ab05a', '#8a92a0', '#ff8ab8', '#38c0c0'];
   const NATURE = ['tree', 'tree2', 'treeBloom', 'treeFruit', 'pine', 'poplar', 'bush', 'solarTree', 'corn', 'wheatStack', 'hayBale', 'grove', 'grain', 'sunflower'];
 
@@ -331,9 +339,12 @@ export function details(t) {
       for (const tile of t.tiles.values()) for (const kind of KIND) { const L = tile.inst.get(kind); if (!L) continue; for (let o = L.length - 8; o >= 0; o -= 8) if ((L[o] - bar.x) ** 2 + (L[o + 2] - bar.z) ** 2 < 19 ** 2) L.splice(o, 8); if (!L.length) tile.inst.delete(kind); }
       const [ax, az] = bar.local(-17, 0), [bx, bz] = bar.local(17, 0); drape(ax, az, bx, bz, 21, '#f0d9a0');
       const drop = (kind, lx, lz, turn = 0, scale = 1) => { const [x, zz] = bar.local(lx, lz); if (t.clearance(x, zz) > 4 && t.waterAt(x, zz) === -Infinity) t.place(kind, x, t.terrainY(x, zz) + 0.1, zz, bar.ry + turn, scale); };
-      for (const [x, zz] of [[-10, 3], [10, 3], [-10.5, -5], [10.5, -5], [-15, 6], [15, 6]]) drop('palm', x, zz, x + zz, 1.1);
-      for (const [x, zz] of [[-13, 0], [-15.5, -4], [13, 0], [15.5, -4], [-13, 8], [13, 8]]) drop('loungers', x, zz, Math.PI + (x > 0 ? 0.4 : -0.4));
-      const [sx, sz] = bar.local(0, 0.4); S.face('tortuga', sx, bar.y + 5.6, sz, bar.ry, 8.6, 2.5, 0.09); t.place('board', sx, bar.y + 5.6, sz, bar.ry, 8.8, 2.7, 1.4);
+      for (const [x, zz] of [[-11.5, 1.5], [11.5, 1.5], [-12, -7], [12, -7], [-16.5, -2], [17, -3]]) drop('chestnut', x, zz, x);
+      for (const [x, zz] of [[-9.6, 8.2], [9.6, 8.2]]) drop('potPalm', x, zz, x);
+      for (const [x, zz] of [[-14, 4], [-18, 2], [14, 4], [18, 2], [-14.5, -9], [15, -9]]) drop('strawUmbrella', x, zz, x);
+      drop('arrowPost', -6, 8.4); drop('tortoise', 5.4, 8.6, 0.7); drop('tortoise', 7.4, 8.3, -0.9, 0.6);
+      const [sx, sz] = bar.local(0, 1.2); S.face('tortuga', sx, bar.y + 5.5, sz, bar.ry, 7.4, 2.16, 0.09); t.place('board', sx, bar.y + 5.5, sz, bar.ry, 7.6, 2.3, 1.2);
+      for (const q of [-1, 1]) { const [wx, wz] = bar.local(q * 6.05, -5); S.face('tafel', wx, bar.y + 1.7, wz, bar.ry + q * Math.PI / 2, 4.9, 1.84, 0.05); }
       sign('tortuga', bar.s - 62, 7, { w: 6, h: 1.75, y: 3.2 });
     }
     put('minigolf', at(0.18), -12, { area: 7 }); put('tableTennis', at(0.38), -7, { area: 4 });
@@ -344,6 +355,14 @@ export function details(t) {
     for (let i = 0; i < 6; i++) put(i % 2 ? 'camper' : 'tent', at(0.52 + i * 0.045), -(20 + (i % 3) * 5), { area: 7, tint: i % 2 ? '#ffffff' : sun[i % 4] });
     for (let i = 0; i < 6; i++) put('tent', at(0.54 + i * 0.04), -(38 + R() * 6), { area: 5, tint: sun[i % 4], turn: R() * 2 });
     for (let i = 0; i < 9; i++) put('bench', at(0.05 + i * 0.1), i % 2 ? 5 : -5.5, {});
+    // Wasserrettung, Schilfgürtel und Weiden rund um den großen See
+    { const h = [0.78, 0.8, 0.76, 0.84, 0.74].reduce((a, f) => a || put('rescueHouse', at(f), 16, { clear: 7, area: 12 }), null); if (h) clearArea(h.x, h.z, 12); }
+    for (const [q, L] of t.data.lakes.entries()) for (let a = 0; a < Math.PI * 2; a += q ? 0.16 : 0.045) {
+      const e = 1.02 + R() * 0.12, x = L.x + Math.cos(a) * L.rx * e, zz = L.z + Math.sin(a) * L.rz * e, c = t.clearance(x, zz), far = c > 42;
+      if (R() < (far ? 0.75 : 0.16) && c > 4 && t.terrainY(x, zz) < L.level + 0.35) t.place('reed', x, Math.max(t.terrainY(x, zz), L.level - 0.4), zz, a, 1.1, 0.8, 1.1);
+      const x2 = L.x + Math.cos(a) * L.rx * 1.27, z2 = L.z + Math.sin(a) * L.rz * 1.27;
+      if (!q && t.clearance(x2, z2) > 45 && R() < 0.5) t.place(R() < 0.55 ? 'willow' : 'grove', x2, t.terrainY(x2, z2), z2, a * 7, 1 + R() * 0.4);
+    }
     // Aquapark auf dem großen See, der Turm ist 6,6 m hoch
     { const K0 = t.data.lakes[0], a = -0.12, x = K0.x + Math.cos(a) * K0.rx * 0.62, zz = K0.z + Math.sin(a) * K0.rz * 0.62; t.place('aquapark', x, K0.level, zz, 0.2); S.face('aquapark', x + 17.5, K0.level + 1.9, zz, Math.PI / 2, 9, 2.25, 0.1); t.place('board', x + 17.5, K0.level + 1.9, zz, Math.PI / 2, 9.2, 2.45, 1); }
     // auf dem Wasser: Segelboote, Schwäne, Badende ziehen langsam ihre Kreise

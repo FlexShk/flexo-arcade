@@ -279,39 +279,59 @@ def('plinth', { r: 0, far: 430 }, (k) => { k.box(1, 3, 1, '#b4ab9c', 0, -1.46, 0
 PROPS.houseBalcony.base = [10.4, 11.5]; PROPS.houseGarage.base = [14, 9]; PROPS.farm.base = [27, 25]; PROPS.fuelStation.base = [20, 15]; PROPS.shop.base = [18.6, 14];
 
 // ---- Pichling: Beachbar, Aquapark, solarCity-Zentrum ----------------------------------
-def('palm', { r: 1.5, far: 320 }, (k) => {
-  for (let i = 0; i < 5; i++) k.cyl(0.17 - i * 0.012, 0.2 - i * 0.012, 1.05, i % 2 ? '#a07a4a' : '#8f6a3e', i * i * 0.05, 0.5 + i, 0, 6, 0, -i * 0.05);
-  for (let i = 0; i < 8; i++) { const a = i * PI / 4, l = k.box(2.6, 0.05, 0.55, i % 2 ? '#3fae4e' : '#2f9a42', 0.85 + Math.cos(a) * 1.15, 5.05 - (i % 2) * 0.25, -Math.sin(a) * 1.15, a); l.rotation.set(0, a, -0.45, 'YXZ'); }
-  for (const s of [-1, 1]) k.ball(0.16, '#7a4a22', 0.85 + s * 0.2, 4.85, 0.15, 1, 1, 1, 6);
+const deckchair = (k, x, z, c, ry = 0, who = null) => {      // Holz-Liegestuhl mit Stoffbahn, Blick nach +Z
+  const g = Math.cos(ry), q = Math.sin(ry), at = (a, b) => [x + g * a + q * b, z - q * a + g * b];
+  const bar = (a, y, b, w, h, d, col, rx) => { const [px, pz] = at(a, b); k.box(w, h, d, col, px, y, pz).rotation.set(rx, ry, 0, 'YXZ'); };
+  for (const s of [-0.38, 0.38]) { bar(s, 0.55, -0.1, 0.07, 0.07, 1.7, '#c89a60', 0.75); bar(s, 0.35, 0.1, 0.07, 0.07, 1.1, '#c89a60', -0.55); }
+  bar(0, 0.62, -0.18, 0.68, 0.05, 1.35, c, 0.7);
+  if (who) { const [px, pz] = at(0, 0); person(k, px, pz, who, { sit: true, y: 0.12, h: 0.9, skin: x > 0 ? 1 : 0, hair: x > 3 ? '#e0b050' : '#4a2f1c' }); }
+};
+// Tortuga: niedriges Haus mit rotbraunem Ziegeldach und Holzgiebel, breites dunkles Vordach auf Holzpfosten,
+// Sandterrasse hinter weißer Mauer, bunte Liegestühle, Lichterkette
+def('beachBar', { r: 9, far: 480 }, (k) => {
+  k.box(12, 3, 5, '#6b4a30', 0, 1.6, -5); k.add(gable(12.8, 2.3, 6.6), '#8a4636', 0, 4.1, -5); k.add(gable(5, 1.7, 5.2), '#a8703e', 6.35, 4.15, -5); k.add(gable(5, 1.7, 5.2), '#a8703e', -6.35, 4.15, -5);
+  for (let i = 0; i < 4; i++) k.box(12.9, 0.06, 0.1, '#6e3528', 0, 4.65 + i * 0.5, -5 + 2.5 - i * 0.72);
+  k.box(19, 0.18, 9.4, '#4a4440', 0, 3.35, -3.6); k.box(19.1, 0.3, 0.2, '#b07a44', 0, 3.3, 1.12);                      // Vordach
+  for (const x of [-9, -5.4, -1.8, 1.8, 5.4, 9]) { k.box(0.24, 3.3, 0.24, '#a8703e', x, 1.65, 0.95); k.box(0.9, 0.14, 0.14, '#a8703e', x + 0.35, 2.9, 0.95).rotation.z = 0.75; }
+  k.box(8, 1.2, 0.9, '#3a2c24', 0, 0.7, -1.6); k.box(8.3, 0.1, 1.1, '#c89a60', 0, 1.35, -1.6); k.box(7.6, 1.5, 0.1, '#201814', 0, 2.2, -2.46);
+  const b = ['#ff4f6a', '#ffd23f', '#5ad06a', '#4aa8ff', '#ff9a3a']; for (let i = 0; i < 11; i++) k.cyl(0.09, 0.11, 0.42, b[i % 5], -3.3 + i * 0.66, 2, -2.35, 5);
+  person(k, -1.2, -2.05, '#222222', { h: 1.05 }); person(k, 2, -2.05, '#222222', { h: 1.05, skin: 1 }); person(k, -2.6, -0.6, '#4a7aff', {}); person(k, 0.4, -0.6, '#ff7a4a', { skin: 2, hair: '#222' }); person(k, 1.2, -0.5, '#ffffff', { hair: '#e0b050' });
+  k.box(21, 0.6, 0.35, '#f2f0ea', 0, 0.2, 7); for (const s of [-1, 1]) k.box(0.35, 0.6, 7, '#f2f0ea', s * 10.4, 0.2, 3.6); k.box(2.6, 0.05, 8, '#c08a50', 0, 0.2, 5);                        // Mauer und Holzsteg
+  const C = ['#20a8a0', '#ff7a2a', '#f4f0e4', '#26262c', '#20a8a0', '#ffc02a'];
+  [[-8.4, 5, 0.3], [-6.4, 4.4, -0.3], [-4.2, 5.2, 0.2], [-2.6, 3.2, 0.5], [2.8, 4.8, -0.2], [4.8, 4.2, 0.4], [6.8, 5.2, -0.3], [8.7, 4.4, -0.5]].forEach(([x, z, a], i) => deckchair(k, x, z, C[i % 6], a, i % 3 === 1 ? null : ['#ff4f8b', '#2e86ff', '#ffd23f', '#9b59ff'][i % 4]));
+  for (const [x, z] of [[-7.4, 3], [-3.4, 2.6], [3.8, 2.8], [7.8, 2.8]]) { k.cyl(0.42, 0.42, 0.85, '#26262c', x, 0.55, z, 9); k.cyl(0.62, 0.62, 0.07, '#e8dcc4', x, 1, z, 10); k.cone(0.09, 0.24, '#ff9a3a', x + 0.2, 1.17, z, 5, PI); k.cone(0.09, 0.24, '#7ce06a', x - 0.2, 1.17, z, 5, PI); }
+  for (let i = 0; i < 20; i++) k.ball(0.14, i % 5 === 2 ? '#ff6a5a' : i % 5 === 4 ? '#6ab0ff' : '#ffe890', -9.5 + i, 3.4 + 0.9 * ((i % 10 - 4.5) / 4.5) ** 2, 5.6, 1, 1, 1, 5);
+  for (const x of [-9.9, 0.05, 9.9]) k.cyl(0.08, 0.1, 4.4, '#8a5a30', x, 2.2, 5.6, 5);
 });
-def('beachBar', { r: 9, far: 480 }, (k) => {          // Bar am See: Holzdeck, Theke, Schilfdach, Lichterkette
-  k.box(17, 0.35, 11, '#b98a54', 0, 0.12, 0); for (let i = 0; i < 10; i++) k.box(17, 0.03, 0.08, '#8f6638', 0, 0.31, -5 + i * 1.1);
-  k.box(9, 3, 3.4, '#8a5a30', 0, 1.8, -3); k.box(8.4, 1.3, 0.1, '#2a1a12', 0, 2.3, -1.28); k.box(9.4, 0.16, 0.9, '#d8a868', 0, 1.6, -1); k.box(9, 1.2, 0.2, '#38b0a8', 0, 0.95, -1.15);
-  for (let i = 0; i < 9; i++) k.box(0.1, 1.2, 0.24, '#2c8f88', -4 + i, 0.95, -1.14);
-  const b = ['#ff4f6a', '#ffd23f', '#5ad06a', '#4aa8ff', '#ff9a3a']; for (let i = 0; i < 12; i++) k.cyl(0.09, 0.11, 0.42, b[i % 5], -3.6 + i * 0.65, 2.5, -1.6, 5);
-  k.add(gable(12, 2.4, 7.4), '#cfa65a', 0, 3.3, -2); k.add(gable(12.3, 1.5, 4.4), '#b98c42', 0, 4.35, -2);                      // Schilfdach in zwei Lagen
-  for (const x of [-5.6, 5.6]) for (const z of [-5, 1.2]) k.cyl(0.14, 0.16, 3.4, '#7a4a22', x, 1.9, z, 6);
-  for (let i = 0; i < 5; i++) { k.cyl(0.2, 0.2, 0.1, '#ffffff', -3.4 + i * 1.7, 1.15, 0, 7); k.cyl(0.04, 0.04, 0.9, '#5a5a62', -3.4 + i * 1.7, 0.7, 0, 4); }
-  person(k, -1.7, 0, '#ff7a4a', { y: 0.6, sit: true, h: 0.95 }); person(k, 1.7, 0, '#4a7aff', { y: 0.6, sit: true, h: 0.95, skin: 2, hair: '#222' }); person(k, -0.4, -1.9, '#ffffff', { y: 0.7 }); person(k, 2.4, -1.9, '#222222', { y: 0.7, skin: 1 });
-  k.box(1.5, 1.4, 1.2, '#b04a34', 6.8, 1, -3.6); k.ball(0.75, '#c86a4a', 6.8, 1.75, -3.6, 1, 0.8, 0.9, 8); k.box(0.6, 0.45, 0.1, '#ff9a2a', 6.8, 1.55, -2.98); k.cyl(0.16, 0.16, 1.4, '#5a5a62', 6.8, 2.7, -3.9, 6);   // Pizzaofen
-  for (let i = 0; i < 18; i++) k.ball(0.13, i % 2 ? '#fff0a0' : '#ffd060', -8.2 + i * 0.965, 3.2 + 0.7 * ((i - 8.5) / 8.5) ** 2, 5.2, 1, 1, 1, 5);
-  for (const x of [-8.2, 8.2]) k.cyl(0.08, 0.1, 4, '#7a4a22', x, 2, 5.2, 5);
-  for (const [x, c] of [[-5.2, '#ffffff'], [5.2, '#ffffff']]) { k.box(2.4, 0.5, 0.9, '#8f6638', x, 0.55, 2.2); k.box(2.3, 0.25, 0.85, c, x, 0.9, 2.2); k.box(2.4, 0.7, 0.2, c, x, 1.2, 1.8); k.box(0.9, 0.1, 0.9, '#8f6638', x, 0.7, 3.7); k.cyl(0.09, 0.05, 0.35, '#ff7a3a', x, 0.95, 3.7, 6); }
-  person(k, -5.6, 2.2, '#ffd23f', { sit: true, y: 0.55, hair: '#e0b050' }); person(k, 5.6, 2.2, '#b05ad0', { sit: true, y: 0.55, skin: 3 });
+def('chestnut', { r: 3, flat: true, far: 420 }, (k) => { k.cyl(0.45, 0.65, 4.4, '#6b5440', 0, 2.2, 0, 7); for (const [x, y, z, r, c] of [[0, 7, 0, 3.6, '#3a8a3a'], [2.4, 6, 0.8, 2.6, '#45983f'], [-2.3, 6.2, -0.6, 2.7, '#358038'], [0.3, 5.8, 2.3, 2.4, '#4aa045'], [-0.4, 6, -2.4, 2.4, '#3a8a3a'], [0.4, 9.2, 0, 2.4, '#4aa045']]) k.ico(r, c, x, y, z); });
+def('potPalm', { r: 1.2, far: 300 }, (k) => {          // Hanfpalme im großen dunklen Topf
+  k.cyl(0.85, 0.6, 1.3, '#3a3c44', 0, 0.65, 0, 10); k.cyl(0.2, 0.26, 2.4, '#8a6a48', 0, 2.3, 0, 7);
+  for (let i = 0; i < 11; i++) { const a = i * 2.4, t = i < 6 ? -0.35 : 0.35; k.box(1.9, 0.05, 0.7, i % 2 ? '#5aa84a' : '#478f3e', Math.cos(a) * 0.95, 3.6 + t * 0.9, -Math.sin(a) * 0.95).rotation.set(0, a, t, 'YXZ'); }
 });
-def('loungers', { r: 2, far: 230 }, (k) => {           // zwei Liegen unter einem Schilfschirm, Cocktails dazwischen
-  k.cyl(0.06, 0.06, 2.7, '#8f6638', 0, 1.35, 0, 5); k.cone(1.8, 0.8, '#d0a85c', 0, 2.75, 0, 9); k.cone(1.1, 0.6, '#b98c42', 0, 3.1, 0, 9);
-  for (const s of [-1, 1]) { k.box(0.8, 0.14, 1.5, '#ffffff', s * 1.05, 0.4, 0.25); k.box(0.8, 0.14, 0.85, '#38b0a8', s * 1.05, 0.68, -0.75).rotation.x = 0.75; for (const z of [-0.3, 0.85]) k.box(0.7, 0.36, 0.08, '#8f6638', s * 1.05, 0.18, z); }
-  k.cyl(0.3, 0.3, 0.5, '#8f6638', 0, 0.25, 0.6, 7); k.cone(0.1, 0.24, '#ff7a3a', 0, 0.62, 0.6, 5, PI); person(k, 1.05, -0.1, '#ff7a1a', { sit: true, y: 0.05, pants: SKIN[0] });
+def('strawUmbrella', { r: 1.6, far: 260 }, (k) => {    // Strohschirm im schwarzen Fass
+  k.cyl(0.5, 0.5, 1, '#24262c', 0, 0.5, 0, 10); k.cyl(0.8, 0.8, 0.07, '#d8c8a8', 0, 1.05, 0, 10); k.cyl(0.07, 0.07, 3, '#a07a4a', 0, 2, 0, 5);
+  k.cone(2.3, 1.1, '#c9a868', 0, 3.3, 0, 11); k.cone(1.2, 1, '#b8955a', 0, 3.8, 0, 9); for (let i = 0; i < 11; i++) { const a = i * PI * 2 / 11; k.box(0.4, 0.5, 0.05, i % 2 ? '#b8955a' : '#d4b478', Math.sin(a) * 2.15, 2.65, Math.cos(a) * 2.15, a); }
 });
-def('aquapark', { r: 0, far: 460 }, (k) => {           // schwimmender Hindernisparcours in Blau und Weiß, 35 x 50 m
-  const B = '#2a7fe0', H = '#ffffff', L = '#6ab8ff';
-  for (const [w, d, x, z] of [[33, 2.2, 0, -22], [33, 2.2, 0, 22], [2.2, 42, -15.5, 0], [2.2, 42, 15.5, 0], [29, 2, 0, 0], [2, 42, 0, 0]]) { k.box(w, 0.7, d, B, x, 0.2, z); k.box(w * 0.98, 0.1, d * 0.5, H, x, 0.6, z); }
-  k.cyl(2.2, 4, 6.2, B, 0, 3.2, 0, 8); k.cyl(2.5, 2.5, 0.5, H, 0, 6.4, 0, 8); for (let i = 0; i < 4; i++) k.box(0.5, 6.4, 0.5, H, Math.cos(i * PI / 2 + 0.4) * 3, 3.2, Math.sin(i * PI / 2 + 0.4) * 3); k.box(2, 0.4, 8, L, 0, 3.2, 5.6).rotation.x = 0.85;     // Kletterturm mit Rutsche
-  for (const [x, z] of [[-9, -22], [8, -22], [-15.5, 9], [15.5, -9]]) { k.cone(1.5, 2.8, L, x, 1.9, z, 6); k.ball(0.5, H, x, 3.4, z, 1, 1, 1, 6); }
-  for (const [x, z] of [[-8, 22], [8, 22], [-15.5, -11], [15.5, 11]]) k.torus(1.7, 0.42, L, x, 1, z, 0);
-  for (const x of [-9, -5, 5, 9]) k.ball(1, x % 2 ? H : L, x, 1.1, 0, 1, 0.9, 1, 7); k.cyl(3.4, 3.4, 0.7, B, -8, 0.3, 11, 12); k.cyl(2.9, 2.9, 0.1, '#1d4fa0', -8, 0.7, 11, 12);
-  person(k, 0, 0, '#ff7a1a', { y: 6.6, wave: true, h: 1.1 }); person(k, -8, 11, '#ffd23f', { y: 1.5, wave: true, h: 1.1 }); person(k, 6, -22, '#ff4f8b', { y: 0.6, h: 1.1 }); person(k, 15.5, 3, '#3ccf4e', { y: 0.6, h: 1.1, wave: true, skin: 2, hair: '#222' }); person(k, -4, 22, '#ff4f4f', { y: 0.6, h: 1.1, skin: 1 });
+def('arrowPost', { r: 1, far: 220 }, (k) => { k.box(0.2, 4, 0.2, '#b08850', 0, 2, 0); [[3.7, 0.12], [3.15, -0.1], [2.6, 0.16], [2.05, -0.14], [1.5, 0.05]].forEach(([y, a], i) => { const s = i % 2 ? -1 : 1; k.box(1.8, 0.4, 0.09, i % 2 ? '#d8b078' : '#c89a5c', s * 0.35, y, 0.14).rotation.z = a; k.box(0.29, 0.29, 0.09, i % 2 ? '#d8b078' : '#c89a5c', s * 1.25, y + s * 0.9 * a, 0.14).rotation.z = PI / 4 + a; for (let n = 0; n < 5; n++) k.box(0.16, 0.05, 0.02, '#4a3018', s * 0.35 - 0.5 + n * 0.25, y + (n - 2) * 0.25 * a, 0.2); }); });
+def('tortoise', { r: 1, far: 220 }, (k) => {           // Schildkrötenfigur vor der Bar
+  k.ball(0.8, '#a8783a', 0, 0.55, 0, 1, 0.75, 1.25, 9); for (const [x, z] of [[0, 0], [0.42, 0.35], [-0.42, 0.35], [0.42, -0.4], [-0.42, -0.4]]) k.ball(0.3, '#5a3a1c', x, x ? 0.88 : 1.02, z, 1, 0.45, 1, 6);
+  k.cyl(0.16, 0.2, 0.6, '#c8a868', 0, 0.75, 1.05, 6, 0.7); k.ball(0.26, '#c8a868', 0, 1.02, 1.32, 1, 0.9, 1.2, 7); for (const s of [-1, 1]) { k.ball(0.05, '#111', s * 0.2, 1.1, 1.48, 1, 1, 1, 5); for (const z of [-0.6, 0.65]) k.cyl(0.17, 0.2, 0.45, '#c8a868', s * 0.6, 0.22, z, 6); }
+});
+def('rescueHouse', { r: 7, far: 420 }, (k) => {        // Wasserrettung: flacher Holzbau am Hang über dem Ufer
+  k.box(15, 2.8, 6, '#7a5236', 0, 1.4, 0); for (let i = 0; i < 15; i++) k.box(0.08, 2.8, 0.06, '#5e3c26', -7 + i, 1.4, 3.02); k.box(14, 2.6, 5, '#8a6040', 0.5, 4.2, -0.4); k.box(10, 1.6, 0.1, '#7ab8d8', -0.5, 4.3, 2.13); k.box(17, 0.3, 7.6, '#5a5e68', 0, 5.7, 0); k.box(15.4, 0.12, 1.6, '#c8a070', 0, 2.95, 3.6);
+  for (let i = 0; i < 9; i++) k.box(0.06, 0.9, 0.06, '#e8eaf0', -7 + i * 1.75, 3.5, 4.3); k.box(14.4, 0.07, 0.07, '#e8eaf0', 0, 3.95, 4.3); k.box(1.6, 1.1, 0.1, '#ffffff', 5.8, 1.6, 3.08); k.box(0.28, 0.8, 0.12, '#e8202a', 5.8, 1.6, 3.12); k.box(0.8, 0.28, 0.12, '#e8202a', 5.8, 1.6, 3.12); person(k, -4, 3.7, '#e8202a', { y: 3, wave: true });
+});
+def('willow', { r: 3, flat: true, far: 380 }, (k) => { k.cyl(0.35, 0.55, 3, '#6b5a40', 0, 1.5, 0, 6); k.ico(2.7, '#8ab858', 0, 5, 0, 1, 1.25, 1); k.ico(2.1, '#9cc868', 1.7, 3.7, 0.4, 0.9, 1.3, 0.9); k.ico(2, '#7aa84c', -1.6, 3.8, -0.5, 0.9, 1.3, 0.9); });
+def('aquapark', { r: 0, far: 460 }, (k) => {           // schwimmender Rundkurs: Seiten blau, Laufflächen weiß, 35 x 50 m
+  const B = '#1f6fd8', H = '#ffffff';
+  const run = (w, d, x, z) => { k.box(w, 0.75, d, B, x, 0.2, z); k.box(w - 0.5, 0.1, d - 0.5, H, x, 0.6, z); };
+  run(33, 2.4, 0, -22); run(33, 2.4, 0, 22); run(2.4, 42, -15.5, 0); run(2.4, 42, 15.5, 0); run(29, 2.2, 0, 2); run(2.2, 20, 1, 12);
+  for (let i = 0; i < 6; i++) { k.box(6, 1.05, 1.3, B, 15, 0.9 + i, 20 - i * 1.3 - 1); k.box(5.6, 0.12, 1.3, H, 15, 1.45 + i, 19 - i * 1.3); k.box(6, i + 0.6, 1.3, B, 15, i / 2 + 0.3, 19 - i * 1.3); }                    // Stufenturm, 6,6 m
+  { const r = k.box(5, 0.5, 11, H, 15, 3.2, 7.2); r.rotation.x = -0.62; for (const s of [-1, 1]) { const q = k.box(0.5, 0.9, 11, B, 15 + s * 2.6, 3.4, 7.2); q.rotation.x = -0.62; } }                                         // Rutsche
+  for (const [x, z, r] of [[-3, -11, 5], [8, -11, 3.2]]) { k.cyl(r, r, 0.8, B, x, 0.3, z, 16); k.cyl(r * 0.9, r * 0.9, 0.1, H, x, 0.74, z, 16); k.cyl(r * 0.62, r * 0.62, 0.12, '#24304a', x, 0.76, z, 14); }                 // Trampoline
+  run(3, 6, -3, -18.5); run(3, 5, -3, -3); run(3, 7, 8, -17.5); for (const z of [-20, -16]) for (const x of [-15.5]) { k.torus(1.7, 0.45, H, x, 1, z, 0); k.torus(1.75, 0.3, B, x, 1, z + 0.4, 0); }
+  for (const [x, z] of [[-9, 2], [-6, 2], [6, 2], [9, 2]]) k.ball(1, x % 2 ? H : B, x, 1.3, z, 1, 0.9, 1, 7); k.add(gable(3, 2.8, 4), H, -8, 0.6, 22, 0, PI / 2); k.add(gable(3.1, 2.2, 3), B, 4, 0.6, -22);
+  person(k, 15, 12.6, '#ff7a1a', { y: 6.6, wave: true, h: 1.1 }); person(k, -3, -11, '#ffd23f', { y: 1.8, wave: true, h: 1.1 }); person(k, 8, -11, '#9b59ff', { y: 1.2, h: 1 }); person(k, -15.5, 6, '#ff4f8b', { y: 0.6, h: 1.1 }); person(k, 0, 22, '#3ccf4e', { y: 0.6, h: 1.1, wave: true, skin: 2, hair: '#222' });
 });
 def('minigolf', { r: 5, far: 200 }, (k) => {
   for (const [x, z, c] of [[-3, 0, '#d84a3a'], [0, 0.6, '#3a9a5a'], [3, 0, '#d84a3a']]) { k.box(1.7, 0.2, 6, '#e8e4dc', x, 0.1, z); k.box(1.4, 0.22, 5.7, c, x, 0.12, z); k.cyl(0.03, 0.03, 1.2, '#fff', x, 0.7, z - 2.3, 4); k.box(0.4, 0.25, 0.03, '#ffd23f', x + 0.2, 1.2, z - 2.3); }
@@ -336,4 +356,4 @@ def('parishCentre', { r: 11, far: 460 }, (k) => {       // Seelsorgezentrum: ruh
   k.box(0.3, 3, 0.3, '#8a909c', 1, 8.9, -1.5); k.box(1.5, 0.3, 0.3, '#8a909c', 1, 9.3, -1.5);
 });
 def('pergola', { r: 2, far: 260 }, (k) => { for (const x of [-3, 0, 3]) for (const z of [-0.9, 0.9]) k.box(0.16, 4, 0.16, '#8a909c', x, 2, z); for (let i = 0; i < 9; i++) k.box(0.1, 0.1, 2.4, '#8a909c', -3.2 + i * 0.8, 4, 0); for (let i = 0; i < 10; i++) k.ico(0.62, i % 3 ? '#4aa84a' : '#6cc060', -3 + (i % 5) * 1.5, i < 5 ? 4.1 : 2.4 - (i % 2), i < 5 ? 0.2 : (i % 2 ? 0.9 : -0.9), 1, i < 5 ? 0.5 : 1.3, 0.8); });
-PROPS.solarCenter.base = [27, 12]; PROPS.parishCentre.base = [20.4, 15];
+PROPS.solarCenter.base = [27, 12]; PROPS.rescueHouse.base = [15.4, 7]; PROPS.parishCentre.base = [20.4, 15];

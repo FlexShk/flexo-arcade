@@ -98,7 +98,7 @@ export default {
       road: { color: '#5c6170', line: 'dashed', lineColor: '#ffffff', curb: ['#ffd23f', '#3d4250'] },
       ground: { color: '#7ccc5c', pattern: 'plaza', plaza: '#cfd2da' },
       deco: [
-        { rule: 'row', kind: { solarBlock: 2, solarRow: 1 }, lat: 22, every: 30, side: 'both', tint: ['#ffd23f', '#ff9ec7', '#9bd4ff', '#b8f0a8', '#ffb870', '#e0c8ff'], clear: 14, jitter: 6 },
+        { rule: 'row', kind: { solarBlock: 2, solarRow: 1 }, lat: 22, every: 30, side: 'both', tint: ['#ffffff', '#f4f6fa', '#ffffff', '#ffe9b0', '#dcecf8', '#e2f2d8', '#ffd8c0'], clear: 14, jitter: 6 },
         { rule: 'scatter', kind: { solarTree: 1, bush: 2, tree: 1 }, per100: 6, lat: [8, 18], tint: '#6cc060' },
       ] },
   ],
@@ -123,8 +123,8 @@ export default {
   ],
 
   lakes: [
-    { x: -430, z: -300, rx: 150, rz: 175, level: 0 },
-    { x: -265, z: -312, rx: 46, rz: 78, level: 0 },
+    { x: -430, z: -300, rx: 150, rz: 175, level: 0, color: '#3a9fb0' },
+    { x: -265, z: -312, rx: 46, rz: 78, level: 0, color: '#3a9fb0' },
   ],
 
   rails: [
