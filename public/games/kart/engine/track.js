@@ -38,7 +38,7 @@ export class Track {
     scene.add(this.root);
     this.rand = rng(data.id);
     this.tiles = new Map();
-    this.dynamic = [];          // bewegte Dinge (Züge, Schranken, Tiere, Traktor)
+    this.dynamic = [];          // Funktionen (time) für bewegte Deko, laufen in update() mit
     this.obstacles = [];
     this.crossings = [];
     this.own = [];               // eigene Geometrien/Materialien zum Aufräumen
@@ -55,6 +55,7 @@ export class Track {
     this.buildObstacles();
     this.attractions = buildAttractions(this);
     this.buildEnv();
+    if (data.details) data.details(this);   // eigene Extras der Strecke (siehe tracks/README.md)
     this.finishTiles();
     this.buildTime = performance.now() - t0;
   }
@@ -483,7 +484,7 @@ export class Track {
 
   // ---------------------------------------------------------------- Banden
   buildBarriers() {
-    const SEGK = { hedge: 4, fence: 4, guardrail: 4, railing: 4, picket: 4 };
+    const SEGK = { hedge: 4, fence: 4, guardrail: 4, railing: 4, picket: 4, gardenWall: 4 };
     const PTK = { tires: 2, bollard: 6, hayBale: 4.5 };
     for (const p of this.paths) {
       for (const sg of [-1, 1]) {
@@ -491,7 +492,8 @@ export class Track {
         let i = 0, n = p.closed ? p.N : p.N - 1, count = 0;
         while (i < n) {
           const z = this.zones[p.ZONE[i]];
-          const kind = (p.sc && p.sc.barrier) || z.barrier || this.data.barrier || 'tires';
+          let kind = (p.sc && p.sc.barrier) || z.barrier || this.data.barrier || 'tires';
+          if (Array.isArray(kind)) kind = kind[Math.floor((i * p.SEG) / 34 + (sg > 0 ? 1 : 0)) % kind.length];   // wechselt alle 34 m
           const step = Math.max(1, Math.round((SEGK[kind] || PTK[kind] || 3) / p.SEG));
           if (!wall[i] || p.GAP[i] || kind === 'none') { i += step; continue; }
           const lat = sg * (p.W[i] / 2 + 3.4);
@@ -966,6 +968,7 @@ export class Track {
   update(dt, time, karts, fx) {
     const m = this.main;
     for (const f of this.attractions) f(dt, time, karts, fx);
+    for (const fn of this.dynamic) fn(time);
     // Züge und Straßenbahnen
     for (const line of this.lines) {
       const trainLen = line.carLen * line.trains[0].meshes.length;

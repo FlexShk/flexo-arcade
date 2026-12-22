@@ -24,6 +24,7 @@ Gebaut wird sie von `../engine/track.js`. Vorlage: `rebhuhnwegstrasse.js` (alle 
 | `attractions` | Jahrmarkt-Attraktionen aus `../engine/markt.js` (Riesenrad, Autoscooter, Fässer, Schilder, Bögen über der Bahn …), Beispiele in `urfix-fiasko.js` |
 | `items`, `boosts` | Reihen von Item-Boxen und Turbo-Felder |
 | `landmarks` | einzelne Deko-Teile mit Weltkoordinaten |
+| `details` | Funktion `(track) => {}` für alles, was die Regeln nicht können (Schilder mit Schrift, Wege, bewegte Deko). Läuft einmal, bevor die Kacheln fertig gebaut werden. Bewegtes als `track.dynamic.push((time) => {})`. Vorlage: `rebhuhnwegstrasse-details.js` |
 
 Positionen längs der Strecke (`at`, `from`, `to`) gehen als Anteil der Runde (`0.25`),
 als Zonen-Anteil (`'see:0.5'`) oder relativ zu einem Kontrollpunkt (`'#14+20'` = 20 m nach Punkt 14).
@@ -36,7 +37,9 @@ als Zonen-Anteil (`'see:0.5'`) oder relativ zu einem Kontrollpunkt (`'#14+20'` =
 - `gardens`: Vorgärten (Haus, Zaun, Briefkasten, Zwerg, Blumen, Bäume, Spielzeug).
 - `set`: einzelne Teile an bestimmten Stellen.
 
-Bauteile stehen in `../engine/props.js`, die vom Jahrmarkt in `../engine/props-markt.js`. Zu nahe an der Fahrbahn wird nichts platziert (`clear`).
+`barrier` darf auch eine Liste sein, dann wechselt die Bande alle 34 m.
+
+Bauteile stehen in `../engine/props.js` und `../engine/props-ort.js` (Häuser, Gärten, Autos, Leute, Bauernhof; vor Gebrauch importieren), die vom Jahrmarkt in `../engine/props-markt.js`. Zu nahe an der Fahrbahn wird nichts platziert (`clear`).
 
 ## Grafik-Budget (Iris 540)
 
