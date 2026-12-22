@@ -1,14 +1,9 @@
 // Flexo Inselhüpfer – die Minispiele. Jedes Minispiel ist ein Objekt mit
 // start(), update(dt), draw(g, t), input(p, msg), done und result() → [{ p, value, label }].
-import { W, H, clamp, lerp, easeOut, rnd, rndInt, shuffle, seeded, rr, text, emoji, panel, token, sea } from './gfx.js';
+import { W, H, clamp, lerp, easeOut, rnd, rndInt, shuffle, seeded, rr, text, emoji, panel, token, sea, header } from './gfx.js';
+import { DUELL_MINIS } from './minis-duell.js';
 
 const TOP = 120; // Platz für die Kopfzeile (Name + Zeit)
-
-function header(g, title, timeLeft) {
-  panel(g, 30, 20, W - 60, 84, 24);
-  text(g, title, 70, 62, 44, '#ffd23f', 'left');
-  if (timeLeft != null) text(g, `⏱ ${Math.max(0, Math.ceil(timeLeft))}`, W - 70, 62, 44, timeLeft < 4 ? '#ff7a7a' : '#fff', 'right');
-}
 
 // ---------------------------------------------------------------- Schüttel-Rakete
 function rakete(api) {
@@ -449,4 +444,5 @@ export const MINIS = [
   { id: 'murmel', name: 'Kipp-Murmel', emoji: '🔮', howto: 'Halte das Handy flach und neige es, um deine Murmel durchs Labyrinth zum Pokal zu rollen.', create: murmel },
   { id: 'reaktion', name: 'Reaktions-Duell', emoji: '🚦', howto: 'Warte, bis die Ampel grün wird – dann blitzschnell tippen! Wer zu früh tippt, ist raus.', create: reaktion },
   { id: 'taucher', name: 'Schatztaucher', emoji: '🤿', howto: 'Wähle eine Schatzkiste. Eine ist leer! Wer dieselbe Kiste nimmt, muss teilen.', create: taucher },
+  ...DUELL_MINIS,
 ];

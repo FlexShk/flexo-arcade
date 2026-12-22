@@ -27,8 +27,9 @@ Hasenfuß Hansi, Bierbauch Bertl).
   - `tracks/` Strecken als Datendateien, Liste in `tracks/index.js` (siehe `tracks/README.md`).
   - `models/` Blender-Modelle der Figuren (siehe `models/README.md`).
 - `public/games/insel/` – Flexo Inselhüpfer (2D-Canvas): Würfel-Brettspiel auf einer Inselkarte plus
-  5 Minispiele (Schüttel-Rakete, Tipp-Wettlauf, Kipp-Murmel, Reaktions-Duell, Schatztaucher), auch einzeln.
-  Tastatur am TV zum Testen: K = Tastaturspieler, Enter = Inselspiel, 1–5 = Minispiel, Leertaste = Aktion.
+  7 Minispiele (Schüttel-Rakete, Tipp-Wettlauf, Kipp-Murmel, Reaktions-Duell, Schatztaucher, Heiße Bombe,
+  Sumo-Schwimmreifen), auch einzeln. Die letzten beiden stehen in `minis-duell.js`, gezeichnete Figuren in `figuren.js`.
+  Tastatur am TV zum Testen: K = Tastaturspieler, Enter = Inselspiel, 1–7 = Minispiel, Leertaste = Aktion.
 - `public/games/kritzel/` – Kritzel-Raten (3–8 Spieler, einer malt am Handy, die anderen raten).
   Begriffe in `words.js`, neue Kategorien dort einfach anhängen.
 - `public/games/crew/` – Raumschiff-Crew (Canvas 2D, 2–6 Spieler): jedes Handy hat eigene Schalter,

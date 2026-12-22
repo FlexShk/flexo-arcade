@@ -141,3 +141,10 @@ export function placesFrom(list, val) {
   let place = 0, prev = null;
   return sorted.map((x, i) => { const v = val(x); if (v !== prev) { place = i + 1; prev = v; } return { x, place }; });
 }
+
+// Kopfzeile der Minispiele: Name links, Restzeit rechts
+export function header(g, title, timeLeft) {
+  panel(g, 30, 20, W - 60, 84, 24);
+  text(g, title, 70, 62, 44, '#ffd23f', 'left');
+  if (timeLeft != null) text(g, `⏱ ${Math.max(0, Math.ceil(timeLeft))}`, W - 70, 62, 44, timeLeft < 4 ? '#ff7a7a' : '#fff', 'right');
+}
