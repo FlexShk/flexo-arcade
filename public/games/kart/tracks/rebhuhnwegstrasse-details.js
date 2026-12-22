@@ -1,6 +1,8 @@
 // Feinschliff für die Rebhuhnwegstraße: alles, was über die einfachen Deko-Regeln hinausgeht.
 // Wird von der Engine einmal aufgerufen, wenn Fahrbahn, Banden und Deko schon stehen.
-// Alle Geschäfte, Werbetafeln und Häuser sind erfunden.
+// Vorbilder aus öffentlichen Beschreibungen von Linz-Pichling: 30er- und Fahrverbotszone, Bus 11/19/105,
+// einseitige Allee zur B1, Beachbar Tortuga und Aquapark am Pichlinger See, Zentrum und Seelsorgezentrum
+// der solarCity. Wohnhäuser, übrige Geschäfte und Werbetafeln sind erfunden.
 import * as THREE from 'three';
 import { propGeometry, propInfo } from '../engine/props.js';
 import { VC_MAT, VC_MAT_FLAT } from '../engine/bake.js';
@@ -27,14 +29,27 @@ const ad = (l1, l2, c1, c2, fg, art) => (g, w, h) => {
 const circ = (g, c, x, y, r) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
 const SIGNS = {
   rebhuhnweg: [512, 96, plate('Rebhuhnweg', '#1f4fa8', '#ffffff')],
-  fasanweg: [512, 96, plate('Fasanweg', '#1f4fa8', '#ffffff')],
-  wachtelweg: [512, 96, plate('Wachtelweg', '#1f4fa8', '#ffffff')],
-  lerchenweg: [512, 96, plate('Lerchenweg', '#1f4fa8', '#ffffff')],
-  zaunkoenig: [512, 96, plate('Zaunkönigweg', '#1f4fa8', '#ffffff')],
+  drosselweg: [512, 96, plate('Drosselweg', '#1f4fa8', '#ffffff')],
+  moewenweg: [512, 96, plate('Möwenweg', '#1f4fa8', '#ffffff')],
+  pichlinger: [512, 96, plate('Pichlinger Straße', '#1f4fa8', '#ffffff', '#ffffff', 50)],
+  wiener: [512, 96, plate('Wiener Straße', '#1f4fa8', '#ffffff', '#ffffff', 56)],
+  mooslander: [512, 96, plate('Mooslanderweg', '#1f4fa8', '#ffffff', '#ffffff', 54)],
+  zone30: [192, 256, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.strokeStyle = '#111'; g.lineWidth = 5; g.strokeRect(5, 5, w - 10, h - 10); circ(g, '#e8202a', 96, 102, 76); circ(g, '#fff', 96, 102, 56); text(g, '30', 96, 106, 70, '#111'); text(g, 'ZONE', 96, 218, 46, '#111'); }],
+  anrainer: [192, 256, (g, w) => { circ(g, '#e8202a', 96, 90, 88); circ(g, '#fff', 96, 90, 62); g.fillStyle = '#fff'; g.fillRect(0, 184, w, 72); g.strokeStyle = '#111'; g.lineWidth = 4; g.strokeRect(3, 187, w - 6, 66); text(g, 'ausgenommen', w / 2, 205, 21, '#111'); text(g, 'Anrainer u. Radfahrer', w / 2, 233, 21, '#111', w - 14); }],
+  bus: [192, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); circ(g, '#2a9a4a', 96, 62, 54); circ(g, '#ffd23f', 96, 62, 44); text(g, 'H', 96, 66, 64, '#2a9a4a'); text(g, 'Pichling', 96, 142, 38, '#111'); text(g, '11 · 19 · 105', 96, 190, 28, '#1f4fa8'); }],
+  tram: [512, 128, plate('Linie 2 · solarCity', '#e8202a', '#ffffff', '#ffffff', 52)],
+  volkshaus: [512, 96, plate('Volkshaus', '#4a9c58', '#ffffff', '#ffffff', 60)],
+  aquapark: [512, 128, plate('AQUAPARK', '#2a7fe0', '#ffffff', '#ffffff', 80)],
+  tortuga: [768, 224, (g, w, h) => {
+    g.fillStyle = '#5a3418'; g.fillRect(0, 0, w, h); g.fillStyle = '#7a4a22'; for (let i = 0; i < 4; i++) g.fillRect(8, 8 + i * 53, w - 16, 48);
+    const x = 112, y = 112, e = (c, a, b, p, q, t = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x + a, y + b, p, q, t, 0, 7); g.fill(); };   // Schildkröte von oben
+    for (const [a, b, t] of [[-48, -46, 0.7], [48, -46, -0.7], [-44, 48, -0.7], [44, 48, 0.7]]) e('#7ce08a', a, b, 32, 14, t); e('#7ce08a', 0, -76, 19, 23); e('#2f8f5a', 0, 0, 58, 62); e('#4cc07a', 0, 0, 24, 26); for (let i = 0; i < 6; i++) e('#4cc07a', Math.cos(i * 1.047) * 40, Math.sin(i * 1.047) * 43, 11, 12);
+    text(g, 'TORTUGA', 466, 88, 116, '#ffd860', 520); text(g, 'Cocktail- & Beachbar', 466, 172, 46, '#ffffff', 520);
+  }],
   ort: [512, 192, plate('Linz-Pichling', '#ffffff', '#111111', '#1f4fa8', 68)],
   bahnhof: [512, 96, plate('Linz Pichling', '#1f4fa8', '#ffffff')],
   wegLinz: [512, 160, plate('↑  Linz', '#1f4fa8', '#ffffff')],
-  wegAsten: [512, 160, plate('Asten  ↗', '#1f4fa8', '#ffffff')],
+  wegAsten: [512, 160, plate('A1  Asten ↗', '#1f4fa8', '#ffffff')],
   wegSee: [512, 160, plate('↑ Pichlinger See', '#7a4a22', '#ffffff', '#ffffff', 58)],
   tankstelle: [512, 96, plate('TANK & TRATSCH', '#ff7a1a', '#ffffff', '#ffffff', 52)],
   markt: [512, 96, plate('Greißlerei am Eck', '#3a9a46', '#ffffff', '#ffffff', 50)],
@@ -122,7 +137,7 @@ export function details(t) {
     if (info.base) t.place('plinth', p.x, y, p.z, ry, info.base[0], 1, info.base[1]);
     // Punkt im Bauteil -> Welt
     const local = (lx, lz) => [p.x + Math.cos(ry) * lx + Math.sin(ry) * lz, p.z - Math.sin(ry) * lx + Math.cos(ry) * lz];
-    return { x: p.x, y, z: p.z, ry, i, local, along: Math.sign(Math.cos(ry) * m.TX[i] - Math.sin(ry) * m.TZ[i]) };
+    return { x: p.x, y, z: p.z, ry, i, s, local, along: Math.sign(Math.cos(ry) * m.TX[i] - Math.sin(ry) * m.TZ[i]) };
   };
   // Weg oder Platz, der sich auf das Gelände legt (kommt ins Fahrbahn-Netz der Kachel, kostet keinen Zeichenaufruf)
   const drape = (x0, z0, x1, z1, w, color) => {
@@ -216,7 +231,9 @@ export function details(t) {
     moving('fan', fans.length, (i, time, o) => { const f = fans[i]; o.position.set(f[0], f[1] + Math.abs(Math.sin(time * 4 + f[4])) * 0.3, f[2]); o.rotation.set(0, f[3], Math.sin(time * 4 + f[4]) * 0.08); o.scale.setScalar(f[5]); }, ['#ffa8c4', '#a8ccff', '#ffe89a', '#b0f0b8', '#d8b8ff', '#ffc090', '#ffffff']);   // hell, weil auch die Gesichter mitgefärbt werden
     for (const s of [18, 44, z.len * 0.5, z.len * 0.5 + 24]) { const p = m.point(s); t.place('bunting', p.x, p.y, p.z, m.heading(m.idxAt(s))); }
     // Straßennamen, Bodenbilder
-    [['rebhuhnweg', 0.09], ['fasanweg', 0.27], ['wachtelweg', 0.44], ['rebhuhnweg', 0.6], ['lerchenweg', 0.76], ['zaunkoenig', 0.9]].forEach(([k, f], i) => sign(k, z.s0 + f * z.len, (i % 2 ? -1 : 1) * 4.4, { w: 2.6, h: 0.5, y: 2.9, both: true }));
+    [['pichlinger', 0.075], ['rebhuhnweg', 0.14], ['drosselweg', 0.3], ['rebhuhnweg', 0.44], ['moewenweg', 0.6], ['rebhuhnweg', 0.76]].forEach(([k, f], i) => sign(k, z.s0 + f * z.len, (i % 2 ? -1 : 1) * 4.4, { w: 2.6, h: 0.5, y: 2.9, both: true }));
+    sign('zone30', z.s0 + 0.12 * z.len, 4.6, { w: 1.3, h: 1.73, y: 2.9 }); sign('anrainer', z.s0 + 0.12 * z.len, -4.6, { w: 1.3, h: 1.73, y: 2.9 }); sign('zone30', z.s0 + 0.52 * z.len, 4.6, { w: 1.3, h: 1.73, y: 2.9 });
+    put('busStop', z.s0 + 47, 6.6, { clear: 4 }); sign('bus', z.s0 + 43, 4.6, { w: 1.1, h: 1.47, y: 2.8 });
     for (const f of [0.1, 0.58]) S.road('dreissig', z.s0 + f * z.len + 6, 3, 2.6, 5.4);
     for (const f of [0.15, 0.66]) S.road('zebra', z.s0 + f * z.len, 0, 13, 3.6);
     S.road('tempelhupf', z.s0 + 0.8 * z.len, -5, 2, 6);
@@ -240,6 +257,9 @@ export function details(t) {
     const field = (kind, sg, f0, f1, l0, l1, sp) => { for (let s = at(f0); s < at(f1); s += sp) for (let l = l0; l < l1; l += sp) put(kind, s + R() * 0.8, sg * (l + R() * 0.8), { turn: R() * 6, clear: 5 }); };
     field('grain', 1, 0.05, 0.36, 9, 24, 3.4); field('sunflower', -1, 0.64, 0.9, 8, 24, 3.4);
     for (let s = at(0.02); s < at(0.98); s += 7) put('poppies', s + R() * 4, (R() < 0.5 ? -1 : 1) * (4.6 + R() * 2.4), { turn: R() * 6, clear: 4 });
+    // einseitige Baumallee, kurz bevor es auf die Wiener Straße geht
+    for (let s = at(0.8); s < z.s0 + z.len - 8; s += 13) put('tree', s, -6.8, { clear: 5.5, area: 3, turn: R() * 6 });
+    sign('wiener', at(0.975), 4.6, { w: 3, h: 0.56, y: 2.9 });
     // Stromleitung quer durch die Felder
     const masts = [[822, 110], [815, 0], [808, -130], [800, -390], [792, -490], [786, -655]].filter(([x, zz]) => t.clearance(x, zz) > 5).map(([x, zz]) => { clearArea(x, zz, 4); const y = t.terrainY(x, zz); t.place('pylon', x, y, zz, 0); return [x, y, zz]; });
     const w = [];
@@ -275,6 +295,7 @@ export function details(t) {
       const s = at(f), i = m.idxAt(s), p = m.point(s), h = m.heading(i); t.place('gantry', p.x, p.y - 0.2, p.z, h);
       keys.forEach((k, q) => { const c = m.point(s, q ? 6 : -6); t.place('board', c.x, p.y + 7.6, c.z, h + Math.PI, 8.2, 2.7, 3); S.face(k, c.x, p.y + 7.6, c.z, h + Math.PI, 8, 2.5, 0.2); });
     }
+    sign('mooslander', at(0.03), -5, { w: 3, h: 0.56, y: 2.9 });
     S.road('zebra', at(0.435), 0, 21, 4);
     for (const f of [0.25, 0.5, 0.8]) S.road('flick', at(f), (R() - 0.5) * 14, 3.5, 4);
     put('people', at(0.435) + 3, 5.5); put('people2', at(0.435) + 3, -5.5);
@@ -302,6 +323,20 @@ export function details(t) {
     const z = zone('see'), at = (f) => z.s0 + f * z.len, sun = ['#ff8ab0', '#ffe07a', '#8ac0ff', '#8ae0a0'];
     sign('strand', at(0.03), 6, { w: 4.6, h: 1.15, y: 3 });
     put('iceTruck', at(0.26), -8, { area: 7 }); put('cabins', at(0.34), -9, { area: 7 }); put('volleyball', at(0.42), -12, { area: 9 }); put('gardenPlay', at(0.5), -10, { area: 7, scale: 1.2 }); put('iceTruck', at(0.7), -8, { area: 7 });
+    // Tortuga Beachbar: Bar auf Holzdeck mit Blick zum Wasser, Palmen, Liegen im Sand
+    let bar = null;
+    for (const f of [0.6, 0.63, 0.57, 0.66, 0.69, 0.72, 0.54]) { bar = put('beachBar', at(f), 17, { clear: 9, area: 17 }); if (bar) break; }
+    if (bar) {
+      const KIND = ['umbrella', 'deckchair', 'towel', 'lifeguard'];
+      for (const tile of t.tiles.values()) for (const kind of KIND) { const L = tile.inst.get(kind); if (!L) continue; for (let o = L.length - 8; o >= 0; o -= 8) if ((L[o] - bar.x) ** 2 + (L[o + 2] - bar.z) ** 2 < 19 ** 2) L.splice(o, 8); if (!L.length) tile.inst.delete(kind); }
+      const [ax, az] = bar.local(-17, 0), [bx, bz] = bar.local(17, 0); drape(ax, az, bx, bz, 21, '#f0d9a0');
+      const drop = (kind, lx, lz, turn = 0, scale = 1) => { const [x, zz] = bar.local(lx, lz); if (t.clearance(x, zz) > 4 && t.waterAt(x, zz) === -Infinity) t.place(kind, x, t.terrainY(x, zz) + 0.1, zz, bar.ry + turn, scale); };
+      for (const [x, zz] of [[-10, 3], [10, 3], [-10.5, -5], [10.5, -5], [-15, 6], [15, 6]]) drop('palm', x, zz, x + zz, 1.1);
+      for (const [x, zz] of [[-13, 0], [-15.5, -4], [13, 0], [15.5, -4], [-13, 8], [13, 8]]) drop('loungers', x, zz, Math.PI + (x > 0 ? 0.4 : -0.4));
+      const [sx, sz] = bar.local(0, 0.4); S.face('tortuga', sx, bar.y + 5.6, sz, bar.ry, 8.6, 2.5, 0.09); t.place('board', sx, bar.y + 5.6, sz, bar.ry, 8.8, 2.7, 1.4);
+      sign('tortuga', bar.s - 62, 7, { w: 6, h: 1.75, y: 3.2 });
+    }
+    put('minigolf', at(0.18), -12, { area: 7 }); put('tableTennis', at(0.38), -7, { area: 4 });
     for (let i = 0; i < 14; i++) put('beachGroup', at(0.2 + i * 0.042), 6 + R() * 9, { turn: R() * 6, clear: 3.6 });
     for (let i = 0; i < 6; i++) put('people', at(0.3 + i * 0.07), i % 2 ? 5 : -5, {});
     for (let i = 0; i < 34; i++) put(pick(['tree', 'tree2', 'poplar', 'bush', 'tree']), at(R()), -(9 + R() * 34), { clear: 7, turn: R() * 6, tint: '#6cc060' });
@@ -309,13 +344,15 @@ export function details(t) {
     for (let i = 0; i < 6; i++) put(i % 2 ? 'camper' : 'tent', at(0.52 + i * 0.045), -(20 + (i % 3) * 5), { area: 7, tint: i % 2 ? '#ffffff' : sun[i % 4] });
     for (let i = 0; i < 6; i++) put('tent', at(0.54 + i * 0.04), -(38 + R() * 6), { area: 5, tint: sun[i % 4], turn: R() * 2 });
     for (let i = 0; i < 9; i++) put('bench', at(0.05 + i * 0.1), i % 2 ? 5 : -5.5, {});
+    // Aquapark auf dem großen See, der Turm ist 6,6 m hoch
+    { const K0 = t.data.lakes[0], a = -0.12, x = K0.x + Math.cos(a) * K0.rx * 0.62, zz = K0.z + Math.sin(a) * K0.rz * 0.62; t.place('aquapark', x, K0.level, zz, 0.2); S.face('aquapark', x + 17.5, K0.level + 1.9, zz, Math.PI / 2, 9, 2.25, 0.1); t.place('board', x + 17.5, K0.level + 1.9, zz, Math.PI / 2, 9.2, 2.45, 1); }
     // auf dem Wasser: Segelboote, Schwäne, Badende ziehen langsam ihre Kreise
     const K = t.data.lakes[0], ring = (r, a) => [K.x + Math.cos(a) * K.rx * r, K.z + Math.sin(a) * K.rz * r];
     const float = (kind, n, r0, dr, speed, scale, spread = Math.PI * 2, a0 = 0) => moving(kind, n, (i, time, o) => {
       const r = r0 + (i % 3) * dr, a = a0 + i / n * spread + (spread > 6 ? time * speed : Math.sin(time * speed + i) * 0.03), [x, zz] = ring(r, a), [x2, z2] = ring(r, a + 0.02);
       o.position.set(x, K.level + Math.sin(time * 1.3 + i) * 0.07, zz); o.rotation.set(0, Math.atan2(x2 - x, z2 - zz), Math.sin(time + i * 2) * 0.05); o.scale.setScalar(scale);
     });
-    float('sailboat', 6, 0.45, 0.13, 0.02, 1.5); float('swan', 9, 0.8, 0.04, 0.012, 1.2); float('swimmer', 12, 0.84, 0.03, 0.4, 1.1, 1.5, -0.75);
+    float('sailboat', 6, 0.12, 0.1, 0.02, 1.5); float('swan', 9, 0.8, 0.04, 0.012, 1.2); float('swimmer', 12, 0.84, 0.03, 0.4, 1.1, 1.5, -0.75);
   }
 
   // ======== solarCity ========
@@ -323,10 +360,18 @@ export function details(t) {
     const z = zone('solar'), at = (f) => z.s0 + f * z.len;
     pavement('solar', '#d8dae2', '#c8cbd4');
     sign('solar', at(0.05), 6, { w: 4.4, h: 1.1, y: 3 });
+    // Zentrum mit bunter Glasfassade, Seelsorgezentrum mit Kupferkern (ersetzen die Blöcke dort)
+    const big = (kind, fs, off) => { for (const f of fs) { const h = put(kind, at(f), off, { clear: 11, area: 15 }); if (h) return h; } return null; };
+    const clearBlocks = (h, r) => { if (h) for (const tile of t.tiles.values()) for (const kind of ['solarBlock', 'solarRow']) { const L = tile.inst.get(kind); if (!L) continue; for (let o = L.length - 8; o >= 0; o -= 8) if ((L[o] - h.x) ** 2 + (L[o + 2] - h.z) ** 2 < r * r) L.splice(o, 8); if (!L.length) tile.inst.delete(kind); } };
+    const cen = big('solarCenter', [0.27, 0.24, 0.3, 0.55, 0.6], 22) || big('solarCenter', [0.27, 0.24, 0.3, 0.55, 0.6], -22); clearBlocks(cen, 24);
+    if (cen) for (const [q, key] of [[-8.5, 'volkshaus'], [8.5, 'markt']]) { const [x, zz] = cen.local(q, 2.2); S.face(key, x, cen.y + 7.2, zz, cen.ry, 5.4, 1, 0.1); }
+    const par = big('parishCentre', [0.75, 0.8, 0.7, 0.66, 0.85], -21) || big('parishCentre', [0.75, 0.8, 0.7, 0.66, 0.85], 21); clearBlocks(par, 22);
+    for (const f of [0.18, 0.36, 0.52]) put('pergola', at(f), -8, { area: 4 });
+    const tl = t.lines.find((l) => l.rail.kind === 'tram'); if (tl) { const e = tl.N - 1; S.face('tram', tl.X[e] + tl.NX[e] * 4.5, t.terrainY(tl.X[e], tl.Z[e]) + 3.6, tl.Z[e] + tl.NZ[e] * 4.5, tl.heading(e) - Math.PI / 2, 4.6, 1.15, 0.5); }
     for (const [k, f, off] of [['fountain', 0.2, 10], ['cafe', 0.27, -10], ['bikeRack', 0.34, 7], ['marketStall', 0.4, 9], ['marketStall', 0.44, 9], ['marketStall', 0.48, 9], ['cafe', 0.6, 10], ['bikeRack', 0.64, -7], ['gardenPlay', 0.7, -11], ['cafe', 0.8, -10], ['bikeRack', 0.86, 7]]) put(k, at(f), off, { area: 6, tint: k === 'marketStall' ? pick(['#ff9a9a', '#ffe07a', '#8ac8ff']) : null });
     for (let i = 0; i < 20; i++) put('planter', at((i + 0.5) / 20), (i % 2 ? -1 : 1) * 5.2, { area: 2.5 });
     for (let i = 0; i < 12; i++) put(['people', 'people2', 'bench'][i % 3], at((i + 0.3) / 12), (i % 2 ? 1 : -1) * 6, { area: 2.5 });
-    for (let i = 0; i < 8; i++) put('car', at(0.1 + i * 0.1), (i % 2 ? 1 : -1) * 13, { turn: Math.PI / 2, tint: pick(CARS), area: 3.5, clear: 6 });
+    for (const i of [0, 1, 2, 3, 4, 5, 7]) put('car', at(0.1 + i * 0.1), (i % 2 ? 1 : -1) * 13, { turn: Math.PI / 2, tint: pick(CARS), area: 3.5, clear: 6 });
     for (const f of [0.3, 0.66]) { const p = m.point(at(f)); t.place('bunting', p.x, p.y, p.z, m.heading(m.idxAt(at(f)))); }
     for (const f of [0.15, 0.5, 0.9]) S.road('zebra', at(f), 0, 12, 3.6);
   }
