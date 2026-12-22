@@ -3,6 +3,8 @@
 // entlang und durch die solarCity zurück. Leicht, breit, viele sanfte Kurven.
 // Alle Häuser sind erfunden, keine echten Adressen oder Personen.
 // Koordinaten in Metern: [x, z, Höhe, { w: Fahrbahnbreite, bank: Neigung in Grad }]
+import { details } from './rebhuhnwegstrasse-details.js';
+
 const W = 22; // Wiener Straße ist breit
 
 export default {
@@ -22,6 +24,7 @@ export default {
   road: { width: 14, color: '#5f6472', color2: '#5a5f6d', line: 'none', edge: null, curb: ['#c9ccd4', '#e2e4ea'] },
   tirePalette: ['#ff4f8b', '#ffd23f', '#2e86ff', '#3ccf4e'],
   start: { banner: '★ REBHUHNWEGSTRASSE ★' },
+  details,   // Häuser mit Gärten, Schilder, Bauernhof, Bahnhof, Strandleben, bewegte Deko
 
   ctrl: [
     // 0 Vogelsiedlung
@@ -42,15 +45,13 @@ export default {
   ],
 
   zones: [
-    { from: 0, id: 'siedlung', name: 'Vogelsiedlung', barrier: 'hedge',
+    { from: 0, id: 'siedlung', name: 'Vogelsiedlung', barrier: ['hedge', 'picket', 'hedge', 'gardenWall'],
       road: { line: 'none', curb: ['#c9ccd4', '#e2e4ea'] },
       ground: { color: '#7fcf58' },
       deco: [
-        { rule: 'gardens', every: 34, from: 0.06, to: 0.97 },
         { rule: 'row', kind: 'lamp', lat: 4.6, every: 46, side: 'right', clear: 3.6, rot: Math.PI },
         { rule: 'set', items: [
           { kind: 'sign30', f: 0.03, lat: 5, rot: 0 }, { kind: 'sign30', f: 0.55, lat: -5, rot: 0 },
-          { kind: 'crowd', f: 0.008, lat: -12 }, { kind: 'crowd', f: 0.016, lat: 12 }, { kind: 'crowd', f: 0.97, lat: 13 },
         ] },
       ] },
     { from: 9, id: 'felder', name: 'Rebhuhn-Felder', barrier: 'fence',
@@ -69,8 +70,8 @@ export default {
       ground: { color: '#80c255', pattern: 'plaza', plaza: '#b9bcc4' },
       deco: [
         { rule: 'row', kind: 'lamp', lat: 4.6, every: 40, side: 'both', clear: 3.6, rot: Math.PI },
-        { rule: 'row', kind: { houseFlat: 3, solarRow: 1 }, lat: 30, every: 38, side: 'left', tint: ['#ffffff', '#f4ead8', '#e8eef8'], clear: 12 },
-        { rule: 'scatter', kind: { tree2: 2, bush: 2 }, per100: 6, lat: [12, 60], side: 'right', tint: '#6cc060' },
+        { rule: 'row', kind: { houseFlat: 3, solarRow: 1 }, lat: 62, every: 38, side: 'left', tint: ['#ffffff', '#f4ead8', '#e8eef8'], clear: 12 },
+        { rule: 'scatter', kind: { tree2: 2, tree: 1, poplar: 1, bush: 2 }, per100: 13, lat: [9, 60], side: 'right', tint: '#6cc060' },
         { rule: 'set', items: [
           { kind: 'trafficLight', f: 0.42, lat: 12.5, rot: 0 }, { kind: 'trafficLight', f: 0.45, lat: -12.5, rot: 0 },
           { kind: 'busStop', f: 0.7, lat: 14, rot: 0 },
