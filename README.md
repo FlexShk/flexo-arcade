@@ -45,8 +45,10 @@ npm install
 node server.js        # Fernseher: http://localhost:8080  Handy: http://<IP>:8080/play
 ```
 
-Tastatur am Fernseher: K = Tastaturspieler, Pfeile, Leertaste = Gegenstand, Enter = Start, Esc = Menü,
+Tastatur am Fernseher: K = Tastaturspieler, Pfeile, Umschalt = Drift, Leertaste = Gegenstand, Enter = Start, Esc = Menü,
 T = Strecke wechseln, + / − = Runden (1–5), M = Messmodus.
+Drift: in der Kurve halten (Handy: DRIFT-Knopf, gibt selbst Gas; Gamepad: LB), Funken laden sich in drei Stufen
+auf (grün, gelb, pink), Loslassen gibt Turbo. Bremsen bricht ab. Werte: `DRIFT_STAGES` in `kart/game.js`.
 Strecke und Runden wählt sonst das Handy des ersten Spielers (oder Gamepad: Steuerkreuz in der Lobby).
 Grafik: `?q=eco` (720p), `?q=hoch` (Kantenglättung + 60 fps), `?mess` (Messmodus an),
 `?autores=0` (keine automatische Auflösung), `?strecke=<id>` (Strecke direkt wählen).

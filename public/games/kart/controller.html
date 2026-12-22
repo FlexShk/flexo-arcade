@@ -31,11 +31,17 @@
   #left, #right { width: 42%; height: 70%; background: #3d3d7a; }
   #gas { width: 46%; height: 70%; background: #23b85a; font-size: 30px; }
   #brake { width: 26%; height: 40%; background: #d6455d; font-size: 20px; }
+  #drift { background: #6a3fd0; font-size: 24px; }
+  #itemCol { display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; }
+  #itemCol #drift { width: 26vmin; height: 34vmin; font-size: 18px; }
+  #leftSide #drift { width: 80%; height: 70%; font-size: 30px; }
+  #leftSide.tilt #left, #leftSide.tilt #right { display: none; }
+  #drift.s1 { background: #1f9e4a; } #drift.s2 { background: #ffd23f; color: #1b1b3a; } #drift.s3 { background: #ff4f8b; }
   #item { width: 22vmin; height: 22vmin; border-radius: 50%; background: #2c2c5a; border: 5px solid #ffd23f; font-size: 12vmin; }
   #item.empty { border-color: #555; opacity: .5; }
   #hud { position: fixed; top: 6px; left: 0; right: 0; text-align: center; font-size: 18px; font-weight: 800; pointer-events: none; }
   #tiltBtn, #autoBtn { position: fixed; top: 6px; font-size: 13px; padding: 6px 10px; border-radius: 10px; border: 0; background: #2c2c5a; color: #fff; }
-  #tiltBtn { left: 8px; } #autoBtn { right: 8px; }
+  #tiltBtn { left: 96px; } #autoBtn { right: 8px; }
   #tiltBtn.on, #autoBtn.on { background: #ffd23f; color: #1b1b3a; }
   #steerBar { position: fixed; bottom: 6px; left: 25%; width: 50%; height: 8px; background: #2c2c5a; border-radius: 4px; display: none; }
   #steerDot { position: absolute; top: -4px; width: 16px; height: 16px; border-radius: 50%; background: #ffd23f; left: calc(50% - 8px); }
@@ -77,6 +83,7 @@
   <div id="waitAvatar">🦊</div>
   <h1 id="waitName">Strizzi</h1>
   <div class="muted" id="waitText">Du bist dabei! Halte das Handy quer.</div>
+  <div class="muted">In der Kurve DRIFT halten, loslassen gibt Turbo!</div>
   <div id="setup">
     <div class="sr"><button class="sbtn" id="trPrev">◀</button><div class="val" id="trName">…</div><button class="sbtn" id="trNext">▶</button></div>
     <div class="sr"><button class="sbtn" id="lapMinus">−</button><div class="val" id="lapVal">3 Runden</div><button class="sbtn" id="lapPlus">+</button></div>
@@ -93,7 +100,7 @@
     <button class="pad" id="right">▶</button>
   </div>
   <div class="side">
-    <button class="pad" id="item">·</button>
+    <div id="itemCol"><button class="pad" id="item">·</button><button class="pad" id="drift">DRIFT</button></div>
     <div style="display:flex;flex-direction:column;gap:12px;width:60%;height:100%;align-items:center;justify-content:center">
       <button class="pad" id="gas" style="width:100%">GAS</button>
       <button class="pad" id="brake" style="width:60%">BREMSE</button>
@@ -200,8 +207,8 @@ $('startBtn').onclick = () => send({ t: 'start' });
 $('menuBtn').onclick = () => send({ t: 'menu' });
 
 // ---- Fahren ---------------------------------------------------------
-const input = { s: 0, g: 0, b: 0 };
-const held = { left: false, right: false, gas: false, brake: false };
+const input = { s: 0, g: 0, b: 0, d: 0 };
+const held = { left: false, right: false, gas: false, brake: false, drift: false };
 let tilt = false, tiltSteer = 0, autoGas = false;
 
 function bindPad(id, key) {
@@ -213,7 +220,7 @@ function bindPad(id, key) {
   el.addEventListener('pointercancel', up);
   el.addEventListener('pointerleave', up);
 }
-bindPad('left', 'left'); bindPad('right', 'right'); bindPad('gas', 'gas'); bindPad('brake', 'brake');
+bindPad('left', 'left'); bindPad('right', 'right'); bindPad('gas', 'gas'); bindPad('brake', 'brake'); bindPad('drift', 'drift');
 $('item').addEventListener('pointerdown', (e) => { e.preventDefault(); send({ t: 'item' }); });
 
 $('autoBtn').onclick = () => {
@@ -225,16 +232,20 @@ $('autoBtn').onclick = () => {
 // Kippsteuerung (wie ein Lenkrad): braucht eine sichere Verbindung (HTTPS).
 // Wir lesen die Schwerkraft entlang der langen Handy-Seite – das klappt egal wie flach das Handy gehalten wird.
 const tiltPossible = window.isSecureContext && 'DeviceMotionEvent' in window;
-const isIOS = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
+// Nachfragen wie am iPhone gibt es inzwischen auch in Chrome, das umgekehrte Vorzeichen aber nur bei iOS
+const askMotion = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 if (!tiltPossible) $('tiltBtn').style.display = 'none';
 async function setTilt(on) {
-  if (on && isIOS) {
+  if (on && askMotion) {
     try { if (await DeviceMotionEvent.requestPermission() !== 'granted') on = false; } catch { on = false; }
   }
   tilt = on;
   $('tiltBtn').classList.toggle('on', tilt);
   $('tiltBtn').textContent = 'Kippen: ' + (tilt ? 'an' : 'aus');
-  $('leftSide').style.visibility = tilt ? 'hidden' : 'visible';
+  // beim Kippen ist der linke Daumen frei: dort liegt dann ein großer Drift-Knopf
+  $('leftSide').classList.toggle('tilt', tilt);
+  $(tilt ? 'leftSide' : 'itemCol').append($('drift'));
   $('steerBar').style.display = tilt ? 'block' : 'none';
 }
 $('tiltBtn').onclick = () => setTilt(!tilt);
@@ -255,8 +266,9 @@ setInterval(() => {
   input.s = tilt ? tiltSteer : (held.right ? 1 : 0) - (held.left ? 1 : 0);
   input.g = (held.gas || autoGas) && !held.brake ? 1 : 0;
   input.b = held.brake ? 1 : 0;
+  input.d = held.drift ? 1 : 0;
   if (tilt) $('steerDot').style.left = `calc(${50 + input.s * 50}% - 8px)`;
-  const key = `${input.s.toFixed(2)}|${input.g}|${input.b}`;
+  const key = `${input.s.toFixed(2)}|${input.g}|${input.b}|${input.d}`;
   if (key !== last) { last = key; send({ t: 'in', ...input }); }
 }, 33);
 // zur Sicherheit regelmäßig den Zustand schicken
@@ -274,6 +286,7 @@ function applyState(m) {
     const it = m.item ? ITEMS[m.item] : null;
     $('item').textContent = it ? it.emoji : '·';
     $('item').classList.toggle('empty', !it);
+    for (const n of [1, 2, 3]) $('drift').classList.toggle('s' + n, m.drift === n);
     $('hud').textContent = m.phase === 'countdown' ? 'Gleich geht\'s los …'
       : m.finished ? `Ziel! Platz ${m.place}` : `Platz ${m.place}  ·  Runde ${m.lap}/${m.laps}`;
   }
