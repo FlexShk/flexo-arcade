@@ -8,6 +8,8 @@ import { SURF } from './engine/path.js';
 import { VC_MAT, bakeGroup, kit } from './engine/bake.js';
 import { Perf } from './engine/perf.js';
 import { preloadModels, modelFor } from './engine/models.js';
+import { Wetter } from './engine/wetter.js';
+import { WETTER, wetterVon, zeitText } from './wetterliste.js';
 import { TRACKS, DEFAULT_TRACK, LAPS_MIN, LAPS_MAX, LAPS_DEFAULT, loadTrackData } from './tracks/index.js';
 
 // ---------- Einstellungen ------------------------------------------------
@@ -15,6 +17,14 @@ const MAX_KARTS = 6;             // mit Computerfahrern aufgefüllt
 const MAX_HUMANS = 4;
 const TOP_SPEED = 34;
 const GRAVITY = 26;
+
+// Drift: Knopf in der Kurve halten, Funken laden sich in Stufen auf, Loslassen gibt Turbo
+const DRIFT_MIN_SPEED = 17;      // darunter kein Drift
+const DRIFT_STAGES = [
+  { t: 0.9, boost: 0.5, color: '#5dff8f' },
+  { t: 1.9, boost: 0.9, color: '#ffd23f' },
+  { t: 3.2, boost: 1.5, color: '#ff4f8b' },
+];
 
 // Grafik-Einstellungen (Iris 540, NUC wird schnell heiß):
 // Standard: volle Auflösung (1080p am Fernseher), 30 fps, keine Kantenglättung
@@ -31,6 +41,9 @@ let trackId = params.get('strecke') || localStorage.getItem('fk_track') || DEFAU
 if (!TRACKS.some((t) => t.id === trackId)) trackId = DEFAULT_TRACK;
 let LAPS = Number(localStorage.getItem('fk_laps')) || LAPS_DEFAULT;
 LAPS = Math.max(LAPS_MIN, Math.min(LAPS_MAX, LAPS));
+// Wetter und Tageszeit (am TV gemerkt); ?wetter=regen|schnee|sonne, ?nacht=1|0
+let wetterArt = wetterVon(params.get('wetter') || localStorage.getItem('fk_wetter'));
+let nacht = (params.get('nacht') ?? localStorage.getItem('fk_nacht')) === '1';
 
 // ---------- Grundgerüst ----------------------------------------------------
 const renderer = new THREE.WebGLRenderer({ antialias: HIGH, powerPreference: 'low-power' });
@@ -42,6 +55,7 @@ renderer.setScissorTest(true);
 document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
+const wetter = new Wetter(scene);
 
 const $ = (id) => document.getElementById(id);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -57,8 +71,9 @@ async function setTrack(id) {
   $('lobbyTrack').textContent = 'Strecke wird gebaut …';
   await new Promise((r) => setTimeout(r, 30));   // Text erst anzeigen
   const data = await loadTrackData(id);
-  if (track) { clearRace(); track.dispose(); }
+  if (track) { clearRace(); wetter.zuruecksetzen(); track.dispose(); }
   track = new Track(data, { scene, eco: ECO });
+  wetter.anwenden(track, wetterArt.id, nacht);
   LEN = track.LEN;
   trackId = data.id;
   localStorage.setItem('fk_track', trackId);
@@ -81,6 +96,16 @@ function setLaps(n) {
   localStorage.setItem('fk_laps', LAPS);
   renderLobby(); pushStates(true);
 }
+
+function setWetter(id, nachts) {
+  if (building || !track || (phase !== 'lobby' && phase !== 'results')) return;
+  if (phase === 'results') backToLobby();
+  wetterArt = wetterVon(id); nacht = !!nachts;
+  localStorage.setItem('fk_wetter', wetterArt.id); localStorage.setItem('fk_nacht', nacht ? '1' : '0');
+  wetter.anwenden(track, wetterArt.id, nacht);
+  renderLobby(); pushStates(true);
+}
+const cycleWetter = () => setWetter(WETTER[(WETTER.indexOf(wetterArt) + 1) % WETTER.length].id, nacht);
 
 // ---------- Kart-Modelle ----------------------------------------------------
 function animalHead(c, g) {
@@ -168,6 +193,17 @@ const flameMat = new THREE.MeshBasicMaterial({ color: '#ffb020' });
 const bubbleGeo = new THREE.SphereGeometry(2.4, 20, 14);
 const bubbleMat = new THREE.MeshLambertMaterial({ color: '#9be7ff', transparent: true, opacity: 0.3, depthWrite: false });
 
+// Drift-Funken: ein Büschel Splitter je Hinterrad, eine Geometrie für alle, Farbe je Ladestufe
+const sparkGeo = (() => {
+  const v = [];
+  for (let i = 0; i < 12; i++) {
+    const x = rand(-0.5, 0.5), y = rand(0, 0.9), z = -rand(0, 1.8), r = rand(0.07, 0.16);
+    v.push(x - r, y, z, x + r, y, z, x, y + r, z - r * 3, x, y - r, z, x, y + r, z, x, y, z - r * 3);
+  }
+  return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+})();
+const sparkMats = ['#e8e8f0', ...DRIFT_STAGES.map((s) => s.color)].map((color) => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
+
 function makeKart(charIdx) {
   const c = CHARS[charIdx];
   const g = new THREE.Group(); g.rotation.order = 'YXZ';
@@ -192,8 +228,13 @@ function makeKart(charIdx) {
   tilt.add(flame);
   const bubble = new THREE.Mesh(bubbleGeo, bubbleMat); bubble.position.y = 1.2; bubble.visible = false;
   tilt.add(bubble);
+  const sparks = [-1.2, 1.2].map((x) => {
+    const m = new THREE.Mesh(sparkGeo, sparkMats[0]); m.position.set(x, 0.1, -1.6); m.visible = false;
+    tilt.add(m);
+    return m;
+  });
   scene.add(g);
-  return { group: g, tilt, body, wheels, flame, bubble, shadow };
+  return { group: g, tilt, body, wheels, flame, bubble, shadow, sparks };
 }
 
 // ---------- Gegenstände (vom Fahrer gelegt/geworfen) ----------------------------
@@ -261,7 +302,7 @@ function onMsg(m) {
     renderLobby(); pushStates(true);
   } else if (m.t === 'in') {
     const p = players.get(m.id);
-    if (p) p.input = { s: clamp(+m.s || 0, -1, 1), g: m.g ? 1 : 0, b: m.b ? 1 : 0 };
+    if (p) p.input = { s: clamp(+m.s || 0, -1, 1), g: m.g ? 1 : 0, b: m.b ? 1 : 0, d: m.d ? 1 : 0 };
   } else if (m.t === 'item') {
     const k = karts.find((k) => k.pid === m.id);
     if (k && phase === 'race') useItem(k);
@@ -274,11 +315,13 @@ function onMsg(m) {
     if (m.id !== hostId()) return;
     if (m.track && m.track !== trackId && TRACKS.some((t) => t.id === m.track) && !building && (phase === 'lobby' || phase === 'results')) { if (phase === 'results') backToLobby(); setTrack(m.track); }
     if (m.laps) setLaps(Number(m.laps));
+    if (m.wetter !== undefined || m.nacht !== undefined) setWetter(m.wetter ?? wetterArt.id, m.nacht ?? nacht);
   }
 }
 
-// Tastatur zum Testen am Fernseher: K = Tastaturspieler, Pfeile, Leertaste, Enter
+// Tastatur zum Testen am Fernseher: K = Tastaturspieler, Pfeile, Umschalt = Drift, Leertaste, Enter
 // T / Shift+T = Strecke wechseln, + / − = Runden, M = Messmodus
+// W = Wetter, N = Tag/Nacht
 const keys = {};
 addEventListener('keydown', (e) => {
   keys[e.code] = true;
@@ -287,6 +330,8 @@ addEventListener('keydown', (e) => {
     renderLobby();
   }
   if (e.code === 'KeyM') perf.toggle();
+  if (e.code === 'KeyW') cycleWetter();
+  if (e.code === 'KeyN') setWetter(wetterArt.id, !nacht);
   if (e.code === 'KeyT') cycleTrack(e.shiftKey ? -1 : 1);
   if (e.code === 'Equal' || e.code === 'NumpadAdd' || e.code === 'BracketRight') setLaps(LAPS + 1);
   if (e.code === 'Minus' || e.code === 'NumpadSubtract' || e.code === 'Slash') setLaps(LAPS - 1);
@@ -296,8 +341,9 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-// Gamepads (USB/Bluetooth): A = beitreten/Gas, B = Bremse, X/Y/RB = Gegenstand, Start = Rennen starten
+// Gamepads (USB/Bluetooth): A = beitreten/Gas, B = Bremse, X/Y/RB = Gegenstand, LB = Drift, Start = Rennen starten
 // in der Lobby: Steuerkreuz links/rechts = Strecke, hoch/runter = Runden
+// und X = Wetter, Y = Tag/Nacht
 const padPrev = {};
 function pollGamepads() {
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -306,7 +352,7 @@ function pollGamepads() {
     const id = 'gp' + gp.index;
     const btn = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
     const prev = padPrev[id] || {};
-    const now = { a: btn(0), item: btn(2) || btn(3) || btn(5), start: btn(9), sel: btn(8), up: btn(12), down: btn(13), left: btn(14), right: btn(15) };
+    const now = { a: btn(0), item: btn(2) || btn(3) || btn(5), x: btn(2), y: btn(3), start: btn(9), sel: btn(8), up: btn(12), down: btn(13), left: btn(14), right: btn(15) };
     const lobbyish = phase !== 'race' && phase !== 'countdown';
     if (now.sel && !prev.sel && lobbyish) toMenu();
     if (!players.has(id) && now.a && !prev.a && lobbyish) {
@@ -319,7 +365,7 @@ function pollGamepads() {
     if (p) {
       let s = Math.abs(gp.axes[0] || 0) > 0.2 ? gp.axes[0] : 0;
       if (now.left) s = -1; if (now.right) s = 1;
-      p.input = { s: clamp(s, -1, 1), g: btn(0) || btn(7) ? 1 : 0, b: btn(1) || btn(6) ? 1 : 0 };
+      p.input = { s: clamp(s, -1, 1), g: btn(0) || btn(7) ? 1 : 0, b: btn(1) || btn(6) ? 1 : 0, d: btn(4) ? 1 : 0 };
       if (now.item && !prev.item) { const k = karts.find((k) => k.pid === id); if (k && phase === 'race') useItem(k); }
       if (now.start && !prev.start && (phase === 'lobby' || phase === 'results')) startRace();
       if (lobbyish && id === hostId()) {
@@ -327,6 +373,8 @@ function pollGamepads() {
         if (now.right && !prev.right) cycleTrack(1);
         if (now.up && !prev.up) setLaps(LAPS + 1);
         if (now.down && !prev.down) setLaps(LAPS - 1);
+        if (now.x && !prev.x) cycleWetter();
+        if (now.y && !prev.y) setWetter(wetterArt.id, !nacht);
       }
     }
     padPrev[id] = now;
@@ -374,8 +422,9 @@ function renderLobby() {
     $('lobbyTrackInfo').textContent = `${(track ? LEN / 1000 : t.km).toFixed(1).replace('.', ',')} km · ${t.level}`;
   }
   $('lobbyLaps').textContent = `${LAPS} ${LAPS === 1 ? 'Runde' : 'Runden'}`;
+  $('lobbyWetter').textContent = `${wetterArt.emoji} ${wetterArt.name}   ${zeitText(nacht)}`;
   const host = players.get(hostId());
-  $('lobbySetupHint').textContent = host ? `Strecke und Runden wählt ${host.name} am Handy` : 'Strecke: T   Runden: + / −';
+  $('lobbySetupHint').textContent = host ? `Strecke, Runden und Wetter wählt ${host.name} am Handy` : 'Strecke: T   Runden: + / −   Wetter: W   Nacht: N';
 }
 
 // ---------- Rennen -------------------------------------------------------
@@ -412,12 +461,14 @@ function startRace() {
       ...e, pos: new THREE.Vector3(pos.x, 0, pos.z), y: pos.y, vy: 0, air: false, path: 0, idx: i0, ps: s, s, lat: 0, lap: 0, prevS: s,
       h: m.heading(i0), speed: 0, steer: 0, pitch: 0, roll: 0,
       item: null, itemTimer: 0, boost: 0, spin: 0, shield: 0, bonkT: 0, draft: 0,
+      drift: 0, driftT: 0, driftStage: 0, slip: 0, hopT: 0,
       finished: false, finishTime: 0, place: i + 1, zone: -1, zoneT: 0,
       cpuSkill: rand(0.86, 0.96), cpuLane: rand(-4, 4), cpuLaneT: rand(2, 5),
-      wheelRot: 0, camPos: null, camH: 0, camY: pos.y, model: makeKart(e.char),
+      mh: m.heading(i0), wheelRot: 0, camPos: null, camH: 0, camY: pos.y, model: makeKart(e.char),
     };
     k.camH = k.h;
     track.locate(k);
+    wetter.kartAusstatten(k.model);
     karts.push(k);
   });
   karts.forEach((k) => { k.prevS = k.s; });
@@ -443,6 +494,13 @@ function rollItem(k) {
   return 'turbo';
 }
 
+// Fahrtrichtung: auf trockener Straße genau die Blickrichtung, bei Nässe und Schnee zieht sie verzögert nach
+const fahrt = new THREE.Vector3();
+function fahrtrichtung(k, dt) {
+  if (wetterArt.haft === Infinity) k.mh = k.h;
+  else if (!k.air) k.mh += angDiff(k.mh, k.h) * (1 - Math.exp(-wetterArt.haft * dt));
+  return fahrt.set(Math.sin(k.mh), 0, Math.cos(k.mh));
+}
 function forward(k) { return new THREE.Vector3(Math.sin(k.h), 0, Math.cos(k.h)); }
 
 function useItem(k) {
@@ -473,12 +531,13 @@ function useItem(k) {
 function hit(k) {
   if (k.finished) return;
   if (k.shield > 0) { k.shield = 0; if (k.human) sendTo(k.pid, { t: 'buzz', ms: 60 }); return; }
-  k.spin = 1.2; k.speed *= 0.3; k.boost = 0;
+  k.spin = 1.2; k.speed *= 0.3; k.boost = 0; endDrift(k, false);
   if (k.place === 1 && phase === 'race') licht({ aktion: 'blitz', rgb: [255, 230, 120] });
   if (k.human) { sendTo(k.pid, { t: 'buzz', ms: 300 }); beep(180, 0.3, 'sawtooth'); }
 }
 // Effekte, die die Strecke auslöst (Schranke, Rebhuhn, Traktor-Windschatten)
 const trackFx = {
+  get laps() { return LAPS; },
   bonk(k, strength) {
     if (k.bonkT > 0) return;
     k.bonkT = 0.6;
@@ -522,16 +581,50 @@ function cpuInput(k, dt) {
 
 function humanInput(k) {
   if (k.pid === 'kb') {
-    return { s: (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), g: keys.ArrowUp ? 1 : 0, b: keys.ArrowDown ? 1 : 0 };
+    return { s: (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), g: keys.ArrowUp ? 1 : 0, b: keys.ArrowDown ? 1 : 0, d: keys.ShiftLeft || keys.ShiftRight ? 1 : 0 };
   }
   const p = players.get(k.pid);
   return p ? p.input : { s: 0, g: 0, b: 0 };
 }
 
+// Drift beenden; mit Belohnung gibt es je nach Ladestufe Turbo
+function endDrift(k, reward) {
+  const stage = reward ? DRIFT_STAGES[k.driftStage - 1] : null;
+  k.drift = 0; k.driftT = 0; k.driftStage = 0;
+  if (!stage) return;
+  k.boost = Math.max(k.boost, stage.boost);
+  if (k.human) { sendTo(k.pid, { t: 'buzz', ms: 60 }); beep(780, 0.2, 'sawtooth', 0.06); }
+}
+function updateDrift(k, inp, dt) {
+  k.hopT = Math.max(0, k.hopT - dt);
+  if (!k.drift) {
+    // Knopf gehalten und eingelenkt: kleiner Hüpfer, ab dann ist die Richtung fest
+    if (inp.d && !inp.b && !k.air && k.spin <= 0 && k.speed > DRIFT_MIN_SPEED && Math.abs(inp.s) > 0.25) {
+      k.drift = Math.sign(inp.s); k.hopT = 0.25;
+      if (k.human) beep(320, 0.08, 'triangle', 0.05);
+    }
+  } else if (!inp.d) endDrift(k, true);
+  else if (inp.b || k.speed < DRIFT_MIN_SPEED * 0.7) endDrift(k, false);
+  else if (!k.air) {
+    // stark in die Kurve gelenkt lädt schneller als nach außen gehalten
+    k.driftT += dt * (0.8 + 0.4 * k.drift * k.steer);
+    const next = DRIFT_STAGES[k.driftStage];
+    if (next && k.driftT >= next.t) {
+      k.driftStage++;
+      if (k.human) { sendTo(k.pid, { t: 'buzz', ms: 25 }); beep(520 + k.driftStage * 180, 0.1, 'triangle', 0.06); }
+    }
+  }
+  // Schräglage des Karts, nur fürs Auge; gefahren wird entlang k.h
+  const want = k.drift ? k.drift * (0.42 + 0.14 * k.drift * k.steer) : 0;
+  k.slip = lerp(k.slip, want, 1 - Math.exp(-9 * dt));
+}
+
 function updateKart(k, dt) {
   let inp = k.human ? humanInput(k) : cpuInput(k, dt);
   if (k.finished) inp = k.human ? { s: cpuInput(k, dt).s, g: 0.6, b: 0 } : inp;
+  if (inp.d && !inp.b) inp = { ...inp, g: 1 };   // Drift-Knopf gibt selbst Gas, ein Daumen reicht
   k.steer = lerp(k.steer, inp.s, 1 - Math.exp(-8 * dt));
+  updateDrift(k, inp, dt);
   k.boost = Math.max(0, k.boost - dt);
   k.shield = Math.max(0, k.shield - dt);
   k.bonkT = Math.max(0, k.bonkT - dt);
@@ -546,19 +639,23 @@ function updateKart(k, dt) {
     if (surf === SURF.grass && k.boost <= 0) max *= 0.5;
     if (surf === SURF.sand) max *= 0.88;
     if (k.boost > 0) { max *= 1.45; k.speed = Math.max(k.speed, max * 0.95); }
-    if (inp.b) k.speed -= (k.speed > 0 ? 45 : 14) * dt;
-    else if (inp.g) k.speed += (k.speed < 0 ? 40 : 24 * inp.g) * dt;
+    if (inp.b) k.speed -= (k.speed > 0 ? 45 : 14) * wetterArt.bremse * dt;
+    else if (inp.g) k.speed += (k.speed < 0 ? 40 : 24 * inp.g) * wetterArt.gas * dt;
     else k.speed -= Math.sign(k.speed) * Math.min(Math.abs(k.speed), 9 * dt);
     // bergauf langsamer, bergab schneller
     k.speed -= Math.sin(k.pitch) * 14 * dt;
     if (k.speed > max) k.speed = Math.max(max, k.speed - 35 * dt);
     k.speed = Math.max(k.speed, -10);
     const grip = clamp(k.speed / 8, -1, 1) * (surf === SURF.sand ? 0.8 : 1);
-    k.h -= k.steer * 2.1 * grip * dt * (1 - 0.3 * clamp(k.speed / TOP_SPEED, 0, 1));
+    if (k.drift) {
+      // im Drift zieht das Kart von selbst in die Kurve; Lenken macht sie enger oder weiter
+      const t = k.drift * k.steer;
+      k.h -= k.drift * (1.05 + (t > 0 ? 0.85 : 0.75) * t) * grip * dt;
+    } else k.h -= k.steer * 2.1 * grip * dt * (1 - 0.3 * clamp(k.speed / TOP_SPEED, 0, 1));
   } else {
     k.h -= k.steer * 0.6 * dt;   // in der Luft nur ein bisschen lenken
   }
-  k.pos.addScaledVector(forward(k), k.speed * dt);
+  k.pos.addScaledVector(fahrtrichtung(k, dt), k.speed * dt);
   track.locate(k);
   if (track.collide(k)) k.speed *= Math.pow(0.4, dt);
 
@@ -569,7 +666,8 @@ function updateKart(k, dt) {
     k.vy -= GRAVITY * dt; k.y += k.vy * dt;
     if (gy !== null && k.y <= gy) {
       if (k.vy < -9 && k.human) { sendTo(k.pid, { t: 'buzz', ms: 50 }); }
-      k.y = gy; k.vy = 0; k.air = false;
+      // dem Gefälle weiter folgen, sonst hüpft das Kart bergab bei jeder Landung gleich wieder los
+      k.y = gy; k.vy = gr.y !== null ? clamp((gy - gr.y) / dt, -30, 0) : 0; k.air = false;
     }
   } else if (gy === null || gy < k.y - 0.02 && (gy - k.y) / dt < k.vy - GRAVITY * dt) {
     k.air = true; k.vy -= GRAVITY * dt; k.y += k.vy * dt;   // Boden fällt schneller weg als die Schwerkraft zieht
@@ -580,8 +678,9 @@ function updateKart(k, dt) {
   const water = track.waterAt(k.pos.x, k.pos.z);
   if (k.y < water - 0.8 || k.y < -40) {
     track.respawn(k, 4);
-    k.spin = 0.5; k.camPos = null;
+    k.spin = 0.5; k.camPos = null; endDrift(k, false);
     if (k.human) { sendTo(k.pid, { t: 'buzz', ms: 200 }); beep(300, 0.2, 'sine'); beep(200, 0.3, 'sine'); }
+    k.mh = k.h;
   }
   // Neigung des Karts aus dem Höhenprofil (Steigung und Querneigung)
   const p = track.paths[k.path || 0];
@@ -642,7 +741,8 @@ function updateKart(k, dt) {
 function updateModel(k, dt) {
   const m = k.model;
   m.group.position.set(k.pos.x, k.y, k.pos.z);
-  m.group.rotation.y = k.h + (k.spin > 0 ? (1.2 - k.spin) * 12 : 0);
+  m.group.rotation.y = k.h - k.slip + (k.spin > 0 ? (1.2 - k.spin) * 12 : 0);
+  m.tilt.position.y = Math.sin(k.hopT / 0.25 * Math.PI) * 0.45;
   m.tilt.rotation.x = -k.pitch;
   m.tilt.rotation.z = k.roll - k.steer * 0.08 * clamp(k.speed / TOP_SPEED, 0, 1);
   m.body.position.y = k.air ? 0 : Math.abs(Math.sin(raceTime * 18 + k.char)) * 0.04 * clamp(k.speed / 10, 0, 1);
@@ -653,11 +753,19 @@ function updateModel(k, dt) {
   k.wheelRot += k.speed * dt / 0.5;
   for (const w of m.wheels) {
     w.w.rotation.x = k.wheelRot;
-    if (w.front) w.holder.rotation.y = -k.steer * 0.45;
+    if (w.front) w.holder.rotation.y = -k.steer * 0.45 + k.slip * 0.8;
   }
   m.flame.visible = k.boost > 0;
   if (k.boost > 0) m.flame.scale.set(1, 0.8 + Math.random() * 0.6, 1);
+  for (const s of m.sparks) {
+    s.visible = k.drift !== 0 && !k.air && k.hopT <= 0;
+    if (!s.visible) continue;
+    s.material = sparkMats[k.driftStage];
+    s.rotation.y = k.slip + rand(-0.3, 0.3);
+    s.scale.set(Math.random() < 0.5 ? -1 : 1, rand(0.5, 1), rand(0.6, 1)).multiplyScalar(0.7 + 0.25 * k.driftStage);
+  }
   m.bubble.visible = k.shield > 0 && (k.shield > 1.5 || Math.floor(k.shield * 8) % 2 === 0);
+  wetter.kartBewegen(k);
 }
 
 function updateWorld(dt) {
@@ -703,8 +811,9 @@ function pushStates(force = false) {
   const host = hostId();
   for (const p of players.values()) {
     const k = karts.find((k) => k.pid === p.id);
-    const st = { t: 'state', phase, item: k ? k.item : null, place: k ? k.place : 0, lap: k ? clamp(k.lap, 1, LAPS) : 0, laps: LAPS, finished: k ? k.finished : false, track: trackId, host: p.id === host, building };
+    const st = { t: 'state', phase, item: k ? k.item : null, place: k ? k.place : 0, lap: k ? clamp(k.lap, 1, LAPS) : 0, laps: LAPS, finished: k ? k.finished : false, drift: k ? k.driftStage : 0, track: trackId, host: p.id === host, building };
     if (phase === 'race' || phase === 'countdown') { if (!k) st.phase = 'lobby'; }
+    st.wetter = wetterArt.id; st.nacht = nacht;
     const key = JSON.stringify(st);
     if (force || p.lastState !== key) { p.lastState = key; sendTo(p.id, st); }
   }
@@ -901,6 +1010,7 @@ function render(dt) {
     scene.fog.near = r * 1.2; scene.fog.far = r * 4;
     track.cull(lobbyCam, 6000, 0.6);
     renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H);
+    wetter.vorBild(lobbyCam, null, worldTime, H * renderer.getPixelRatio(), false);
     renderer.render(scene, lobbyCam);
     perf.view();
     $('minimap').style.display = 'none';
@@ -908,8 +1018,8 @@ function render(dt) {
   }
   // Sichtweite: bei 3–4 Spielern kürzer und weniger Kleinkram
   const many = views.length >= 3;
-  const far = (env.fogFar ?? 430) * (many ? 0.78 : 1);
-  scene.fog.near = (env.fogNear ?? 150) * (many ? 0.75 : 1); scene.fog.far = far;
+  const far = (env.fogFar ?? 430) * (many ? 0.78 : 1) * wetter.sicht;
+  scene.fog.near = (env.fogNear ?? 150) * (many ? 0.75 : 1) * wetter.sicht; scene.fog.far = far;
   if (views.length === 3) { renderer.setScissor(W / 2, 0, W / 2, H / 2); renderer.setClearColor('#1b1b3a'); renderer.clear(); }
   for (const v of views) {
     const k = v.k;
@@ -932,6 +1042,7 @@ function render(dt) {
     const r = v.rect;
     const y = H - r.y - r.h; // WebGL zählt von unten
     renderer.setViewport(r.x, y, r.w, r.h); renderer.setScissor(r.x, y, r.w, r.h);
+    wetter.vorBild(v.cam, k, worldTime, r.h * renderer.getPixelRatio(), many);
     renderer.render(scene, v.cam);
     perf.view();
   }
@@ -959,7 +1070,7 @@ function loop(now) {
 }
 
 // Zum Testen von außen
-window.fk = { cpuInput, players, get karts() { return karts; }, get track() { return track; }, startRace, step, render, onMsg, setTrack, setLaps, perf, renderer, scene, setPaused: (p) => (paused = p), get phase() { return phase; } };
+window.fk = { cpuInput, players, get karts() { return karts; }, get track() { return track; }, startRace, step, render, onMsg, setTrack, setLaps, setWetter, wetter, perf, renderer, scene, setPaused: (p) => (paused = p), get phase() { return phase; } };
 
 renderLobby();
 setupQR();

@@ -22,11 +22,14 @@ Hasenfuß Hansi, Bierbauch Bertl).
     (Höhenprofil, Gelände, Abkürzungen, Bahnübergänge, Hindernisse), `path.js` Fahrlinien,
     `props.js` Deko-Baukasten, `bake.js` Zusammenbacken für wenige Zeichenaufrufe,
     `perf.js` Messmodus und automatische Auflösung, `models.js` glTF-Lader für Blender-Figuren.
+  - `engine/wetter.js` Wetter und Nacht, legt sich über jede Strecke; wie rutschig es ist, steht in `wetterliste.js`.
+    Sonne + Tag lässt die Strecke genau so, wie sie sich selbst vorgibt (auch einen eigenen Abendhimmel).
   - `tracks/` Strecken als Datendateien, Liste in `tracks/index.js` (siehe `tracks/README.md`).
   - `models/` Blender-Modelle der Figuren (siehe `models/README.md`).
 - `public/games/insel/` – Flexo Inselhüpfer (2D-Canvas): Würfel-Brettspiel auf einer Inselkarte plus
-  5 Minispiele (Schüttel-Rakete, Tipp-Wettlauf, Kipp-Murmel, Reaktions-Duell, Schatztaucher), auch einzeln.
-  Tastatur am TV zum Testen: K = Tastaturspieler, Enter = Inselspiel, 1–5 = Minispiel, Leertaste = Aktion.
+  7 Minispiele (Schüttel-Rakete, Tipp-Wettlauf, Kipp-Murmel, Reaktions-Duell, Schatztaucher, Heiße Bombe,
+  Sumo-Schwimmreifen), auch einzeln. Die letzten beiden stehen in `minis-duell.js`, gezeichnete Figuren in `figuren.js`.
+  Tastatur am TV zum Testen: K = Tastaturspieler, Enter = Inselspiel, 1–7 = Minispiel, Leertaste = Aktion.
 - `public/games/kritzel/` – Kritzel-Raten (3–8 Spieler, einer malt am Handy, die anderen raten).
   Begriffe in `words.js`, neue Kategorien dort einfach anhängen.
 - `public/games/crew/` – Raumschiff-Crew (Canvas 2D, 2–6 Spieler): jedes Handy hat eigene Schalter,
@@ -45,11 +48,17 @@ npm install
 node server.js        # Fernseher: http://localhost:8080  Handy: http://<IP>:8080/play
 ```
 
-Tastatur am Fernseher: K = Tastaturspieler, Pfeile, Leertaste = Gegenstand, Enter = Start, Esc = Menü,
+Tastatur am Fernseher: K = Tastaturspieler, Pfeile, Umschalt = Drift, Leertaste = Gegenstand, Enter = Start, Esc = Menü,
 T = Strecke wechseln, + / − = Runden (1–5), M = Messmodus.
+Drift: in der Kurve halten (Handy: DRIFT-Knopf, gibt selbst Gas; Gamepad: LB), Funken laden sich in drei Stufen
+auf (grün, gelb, pink), Loslassen gibt Turbo. Bremsen bricht ab. Werte: `DRIFT_STAGES` in `kart/game.js`.
 Strecke und Runden wählt sonst das Handy des ersten Spielers (oder Gamepad: Steuerkreuz in der Lobby).
 Grafik: `?q=eco` (720p), `?q=hoch` (Kantenglättung + 60 fps), `?mess` (Messmodus an),
-`?autores=0` (keine automatische Auflösung), `?strecke=<id>` (Strecke direkt wählen).
+`?autores=0` (keine automatische Auflösung), `?strecke=<id>` (Strecke direkt wählen),
+`?wetter=regen|schnee|sonne`, `?nacht=1`.
+
+Wetter und Tageszeit wählt ebenfalls das Handy des ersten Spielers, am Fernseher W (Sonne, Regen, Schnee) und
+N (Tag/Nacht), am Gamepad in der Lobby X und Y.
 
 ## Testen
 

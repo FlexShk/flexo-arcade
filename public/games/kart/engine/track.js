@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { Path, SURF } from './path.js';
 import { propGeometry, propInfo } from './props.js';
 import { VC_MAT, VC_MAT_FLAT, bakeGroup, kit } from './bake.js';
+import { buildAttractions } from './markt.js';
 
 const TILE = 160;
 const G_ROAD = 0.03;       // Fahrbahn liegt knapp über dem Gelände
@@ -37,7 +38,7 @@ export class Track {
     scene.add(this.root);
     this.rand = rng(data.id);
     this.tiles = new Map();
-    this.dynamic = [];          // bewegte Dinge (Züge, Schranken, Tiere, Traktor)
+    this.dynamic = [];          // Funktionen (time) für bewegte Deko, laufen in update() mit
     this.obstacles = [];
     this.crossings = [];
     this.own = [];               // eigene Geometrien/Materialien zum Aufräumen
@@ -52,7 +53,9 @@ export class Track {
     this.buildStart();
     this.buildItems();
     this.buildObstacles();
+    this.attractions = buildAttractions(this);
     this.buildEnv();
+    if (data.details) data.details(this);   // eigene Extras der Strecke (siehe tracks/README.md)
     this.finishTiles();
     this.buildTime = performance.now() - t0;
   }
@@ -74,7 +77,9 @@ export class Track {
     });
     for (const sf of d.surfaces || []) { const s0 = this.at(sf.from), s1 = this.at(sf.to); main.mark(main.SURF, s0, s1 < s0 ? s1 + this.LEN : s1, SURF[sf.surface]); }
     for (const b of d.bumps || []) main.addBump(this.at(b.at), b.h ?? 0.25, b.len ?? 6);
+    for (const b of d.bridges || []) { main.NOTERRAIN ||= new Uint8Array(main.N); main.mark(main.NOTERRAIN, this.at(b.from), this.at(b.to), 1); }   // Brücke: Gelände bleibt unten
     for (const r of d.ramps || []) this.addRamp(main, this.at(r.at), r.h, r.up ?? 14, r.down ?? 3);
+    this.trestles = (d.trestle || []).map((tr) => this.addTrestle(main, tr));
     // Abkürzungen
     this.shortcuts = [];
     for (const sc of d.shortcuts || []) {
@@ -106,6 +111,17 @@ export class Track {
       this.paths.push(p); this.shortcuts.push(p);
     }
   }
+
+  // Fahrbahn auf Stützen (Achterbahn): hebt die Strecke, das Gelände bleibt unten
+  addTrestle(p, tr) {
+    const i0 = Math.round(this.at(tr.from) / p.SEG), i1 = Math.round(this.at(tr.to) / p.SEG);
+    for (let i = i0; i <= i1; i++) {
+      const f = (i - i0) / (i1 - i0), n = Math.max(1, tr.h.findIndex((q) => q[0] >= f)), a = tr.h[n - 1], b = tr.h[n];
+      p.Y[i] += lerp(a[1], b[1], smooth(a[0], b[0], f));
+    }
+    return { i0, i1 };
+  }
+  onTrestle(p, i) { return p === this.main && this.trestles.some((t) => i >= t.i0 && i <= t.i1); }
 
   addRamp(p, s, h, up, down) {
     const i0 = Math.round(p.normS(s - up) / p.SEG), n1 = Math.round(up / p.SEG), n2 = Math.max(1, Math.round(down / p.SEG));
@@ -218,11 +234,12 @@ export class Track {
   // ---------------------------------------------------------------- Gelände
   baseHeight(x, z) {
     const g = this.data.ground || {}, hl = g.hills || { amp: 0, scale: 300 };
-    let h = 0;
+    let h = g.height ? g.height(x, z) : 0;       // eigene Geländeform der Strecke (statt hills)
     if (hl.amp) {
       const s = hl.scale;
       h = hl.amp * (0.6 * Math.sin(x / s * 1.3 + 1.7) * Math.cos(z / s * 0.9 + 0.4) + 0.4 * Math.sin((x + z) / s * 2.1 + 0.3)) + (hl.base || 0);
     }
+    for (const P of g.peaks || []) h += P.h * smooth(1, P.flat ?? 0, Math.hypot((x - P.x) / P.rx, (z - P.z) / P.rz));   // Berge
     for (const L of this.data.lakes || []) {
       const r = Math.sqrt(((x - L.x) / L.rx) ** 2 + ((z - L.z) / L.rz) ** 2);
       const w = smooth(1.3, 0.85, r);
@@ -408,7 +425,7 @@ export class Track {
   buildRoads() {
     const d = this.data, def = d.road;
     for (const p of this.paths) {
-      const style = (i) => ({ ...def, ...(this.zones[p.ZONE[i]].road || {}) });
+      const style = (i) => ({ ...def, ...(this.zones[p.ZONE[i]].road || {}), ...((p.sc && p.sc.road) || {}) });
       const half = (i) => p.W[i] / 2;
       // Fahrbahn
       this.ribbon(p, (i) => -half(i), half, G_ROAD, (i) => {
@@ -435,7 +452,7 @@ export class Track {
       });
       // Seitenwände unter Stegen und Rampen (damit sie nicht in der Luft schweben)
       for (let i = 0; i < p.N; i += p.terrain ? 3 : 4) {
-        if (p.GAP[i] || (p.terrain && p.Y[i] - p.YT[i] < 0.5)) continue;
+        if (p.GAP[i] || (p.terrain && p.Y[i] - p.YT[i] < 0.5) || this.onTrestle(p, i)) continue;
         for (const sg of [-1, 1]) {
           const x = p.X[i] + p.NX[i] * sg * (half(i) - 0.3), z = p.Z[i] + p.NZ[i] * sg * (half(i) - 0.3);
           const ground = Math.min(this.terrainY(x, z), p.Y[i] - 0.5);
@@ -455,7 +472,7 @@ export class Track {
     const c = new THREE.Color('#8a5a2c');
     for (let i = 0; i < p.N; i++) {
       const j = p.wrap(i + 1);
-      if (p.Y[i] - p.YT[i] < 0.08 && p.Y[j] - p.YT[j] < 0.08) continue;
+      if (p.Y[i] - p.YT[i] < 0.08 && p.Y[j] - p.YT[j] < 0.08 || this.onTrestle(p, i)) continue;
       const P = (k, top) => {
         const lat = sg * p.W[k] / 2;
         return [p.X[k] + p.NX[k] * lat, top ? p.Y[k] + lat * p.BANK[k] + G_ROAD : p.YT[k] + lat * p.BANK[k] - 0.3, p.Z[k] + p.NZ[k] * lat];
@@ -469,7 +486,7 @@ export class Track {
 
   // ---------------------------------------------------------------- Banden
   buildBarriers() {
-    const SEGK = { hedge: 4, fence: 4, guardrail: 4, railing: 4, picket: 4 };
+    const SEGK = { hedge: 4, fence: 4, guardrail: 4, railing: 4, picket: 4, gardenWall: 4 };
     const PTK = { tires: 2, bollard: 6, hayBale: 4.5 };
     for (const p of this.paths) {
       for (const sg of [-1, 1]) {
@@ -477,12 +494,13 @@ export class Track {
         let i = 0, n = p.closed ? p.N : p.N - 1, count = 0;
         while (i < n) {
           const z = this.zones[p.ZONE[i]];
-          const kind = (p.sc && p.sc.barrier) || z.barrier || this.data.barrier || 'tires';
+          let kind = (p.sc && p.sc.barrier) || z.barrier || this.data.barrier || 'tires';
+          if (Array.isArray(kind)) kind = kind[Math.floor((i * p.SEG) / 34 + (sg > 0 ? 1 : 0)) % kind.length];   // wechselt alle 34 m
           const step = Math.max(1, Math.round((SEGK[kind] || PTK[kind] || 3) / p.SEG));
           if (!wall[i] || p.GAP[i] || kind === 'none') { i += step; continue; }
           const lat = sg * (p.W[i] / 2 + 3.4);
           const x = p.X[i] + p.NX[i] * lat, zz = p.Z[i] + p.NZ[i] * lat;
-          const y = p.terrain ? this.terrainY(x, zz) : p.Y[i] + lat * p.BANK[i];
+          const y = p.terrain && !(p.NOTERRAIN && p.NOTERRAIN[i]) ? this.terrainY(x, zz) : p.Y[i] + lat * p.BANK[i];
           if (SEGK[kind]) {
             const j = p.wrap(i + step);
             const xj = p.X[j] + p.NX[j] * lat, zj = p.Z[j] + p.NZ[j] * lat;
@@ -951,6 +969,8 @@ export class Track {
   // Bewegte Dinge und ihre Wirkung auf die Karts
   update(dt, time, karts, fx) {
     const m = this.main;
+    for (const f of this.attractions) f(dt, time, karts, fx);
+    for (const fn of this.dynamic) fn(time);
     // Züge und Straßenbahnen
     for (const line of this.lines) {
       const trainLen = line.carLen * line.trains[0].meshes.length;
@@ -1062,6 +1082,7 @@ export class Track {
         }
       }
     }
+    if (this.data.update) this.data.update(this, dt, time, karts, fx);   // Bewegtes und Hindernisse der Strecke
   }
 
   // Was liegt vor dem Kart? (für die Computerfahrer)

@@ -45,8 +45,9 @@ function markUsed(ids) {
   const list = [...usedSet(), ...ids].slice(-400);
   localStorage.setItem('fq_used', JSON.stringify(list));
 }
-// Fragen-Id: aus Pool + Fragetext (damit die Datei ohne Ids auskommt)
-const qid = (pool, q) => pool + ':' + q.frage;
+// Fragen-Id: aus Pool + Fragetext + richtiger Antwort (damit die Datei ohne Ids auskommt;
+// Bilderfragen wie „Welches Tier ist das?“ haben denselben Text)
+const qid = (pool, q) => pool + ':' + q.frage + ':' + q.antworten[0];
 
 function pickQuestions() {
   const used = usedSet();
