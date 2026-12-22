@@ -51,6 +51,7 @@
   #setup .val { flex: 1; font-size: 20px; font-weight: 800; }
   #setup .val small { display: block; font-size: 13px; font-weight: 600; opacity: .75; }
   .sbtn { border: 0; border-radius: 14px; background: #3d3d7a; color: #fff; font-size: 24px; font-weight: 900; width: 52px; height: 46px; }
+  .sbtn.wide { flex: 1; width: auto; font-size: 18px; }
   .sbtn:active { background: #ffd23f; color: #1b1b3a; }
   #raceInfo { font-size: 15px; opacity: .85; margin-top: 4px; text-align: center; }
   @media (orientation: landscape) and (max-height: 520px) {
@@ -63,6 +64,8 @@
     #wait { flex-wrap: wrap; flex-direction: row; gap: 4px 16px; align-content: center; }
     #wait h1 { width: 100%; text-align: center; }
     #setup { margin: 0; }
+    #wait #waitAvatar { display: none; }   /* Platz für Strecke, Runden und Wetter */
+    #raceInfo { width: 100%; margin: 0; }
   }
   @media (orientation: portrait) { #drive.on ~ #rotate { display: block; position: fixed; bottom: 10px; left: 0; right: 0; text-align: center; font-size: 14px; opacity: .7; } }
 </style>
@@ -87,6 +90,7 @@
   <div id="setup">
     <div class="sr"><button class="sbtn" id="trPrev">◀</button><div class="val" id="trName">…</div><button class="sbtn" id="trNext">▶</button></div>
     <div class="sr"><button class="sbtn" id="lapMinus">−</button><div class="val" id="lapVal">3 Runden</div><button class="sbtn" id="lapPlus">+</button></div>
+    <div class="sr"><button class="sbtn wide" id="wetterBtn">☀️ Sonne</button><button class="sbtn wide" id="zeitBtn">🌞 Tag</button></div>
   </div>
   <div id="raceInfo"></div>
   <button class="big" id="startBtn">Rennen starten</button>
@@ -116,6 +120,7 @@
 <script type="module">
 import { CHARS, ITEMS } from './chars.js';
 import { TRACKS, LAPS_MIN, LAPS_MAX } from './tracks/index.js';
+import { WETTER, wetterVon, zeitText } from './wetterliste.js';
 
 const $ = (id) => document.getElementById(id);
 const show = (id) => { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); };
@@ -168,7 +173,7 @@ function sendJoin() {
 }
 
 // Strecke und Runden (nur das Handy des ersten Spielers darf wählen)
-let setupState = { track: TRACKS[0].id, laps: 3 };
+let setupState = { track: TRACKS[0].id, laps: 3, wetter: 'sonne', nacht: false };
 function sendSetup(ch) { send({ t: 'setup', ...ch }); }
 function cycle(dir) {
   const i = TRACKS.findIndex((t) => t.id === setupState.track);
@@ -178,8 +183,12 @@ $('trPrev').onclick = () => cycle(-1);
 $('trNext').onclick = () => cycle(1);
 $('lapMinus').onclick = () => sendSetup({ laps: Math.max(LAPS_MIN, setupState.laps - 1) });
 $('lapPlus').onclick = () => sendSetup({ laps: Math.min(LAPS_MAX, setupState.laps + 1) });
+$('wetterBtn').onclick = () => sendSetup({ wetter: WETTER[(WETTER.indexOf(wetterVon(setupState.wetter)) + 1) % WETTER.length].id });
+$('zeitBtn').onclick = () => sendSetup({ nacht: !setupState.nacht });
 function showSetup(m) {
-  setupState = { track: m.track, laps: m.laps };
+  setupState = { track: m.track, laps: m.laps, wetter: m.wetter, nacht: m.nacht };
+  const w = wetterVon(m.wetter), wetterTxt = `${w.emoji} ${w.name}`;
+  $('wetterBtn').textContent = wetterTxt; $('zeitBtn').textContent = zeitText(m.nacht);
   const t = TRACKS.find((x) => x.id === m.track) || TRACKS[0];
   const lapTxt = `${m.laps} ${m.laps === 1 ? 'Runde' : 'Runden'}`;
   $('trName').innerHTML = '';
@@ -187,7 +196,7 @@ function showSetup(m) {
   const sm = document.createElement('small'); sm.textContent = m.building ? 'wird gebaut …' : `${String(t.km).replace('.', ',')} km · ${t.level}`; $('trName').append(sm);
   $('lapVal').textContent = lapTxt;
   $('setup').style.display = m.host ? 'block' : 'none';
-  $('raceInfo').textContent = m.host ? 'Du wählst Strecke und Runden.' : `${t.emoji} ${t.name} · ${lapTxt}`;
+  $('raceInfo').textContent = m.host ? (w.info ? `${w.name}: die Straße ist ${w.info}!` : 'Du wählst Strecke, Runden und Wetter.') : `${t.emoji} ${t.name} · ${lapTxt} · ${wetterTxt} · ${zeitText(m.nacht)}`;
 }
 
 $('joinBtn').onclick = () => {
