@@ -479,6 +479,7 @@ function hit(k) {
 }
 // Effekte, die die Strecke auslöst (Schranke, Rebhuhn, Traktor-Windschatten)
 const trackFx = {
+  get laps() { return LAPS; },
   bonk(k, strength) {
     if (k.bonkT > 0) return;
     k.bonkT = 0.6;

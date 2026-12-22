@@ -2,6 +2,7 @@
 // Neue Strecke: Datei in diesem Ordner anlegen und hier eintragen.
 export const TRACKS = [
   { id: 'rebhuhnwegstrasse', name: 'Rebhuhnwegstraße', emoji: '🐦', km: 3.7, level: 'leicht', file: './rebhuhnwegstrasse.js' },
+  { id: 'urfix-fiasko', name: 'Urfix-Fiasko', emoji: '🎡', km: 4.3, level: 'mittel', file: './urfix-fiasko.js' },
   { id: 'sonnenwiesen-ring', name: 'Sonnenwiesen-Ring', emoji: '🌼', km: 0.9, level: 'zum Eingrooven', file: './sonnenwiesen-ring.js' },
 ];
 export const DEFAULT_TRACK = 'rebhuhnwegstrasse';

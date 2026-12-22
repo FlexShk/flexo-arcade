@@ -16,10 +16,12 @@ Gebaut wird sie von `../engine/track.js`. Vorlage: `rebhuhnwegstrasse.js` (alle 
 | `zones` | Abschnitte ab Kontrollpunkt `from`: `name` (wird beim Einfahren angezeigt), `barrier`, `surface`, `road`, `ground`, `deco` |
 | `bumps`, `ramps` | Bodenwellen und Sprungschanzen im Höhenprofil |
 | `surfaces` | Abschnitte mit anderem Belag: `asphalt`, `grass` (langsam), `sand` (rutschig), `wood`, `path` |
-| `shortcuts` | Abkürzungen: `from`/`to` auf der Hauptstrecke, `via`-Punkte, `width`, `surface`, `barrier`, `gaps` (Lücke = Sprung), `terrain: false` (Steg übers Wasser), `props` |
+| `shortcuts` | Abkürzungen: `from`/`to` auf der Hauptstrecke, `via`-Punkte, `width`, `surface`, `barrier`, `road` (Farben), `gaps` (Lücke = Sprung), `terrain: false` (Steg übers Wasser), `props` |
 | `lakes` | Seen (Ellipse `x, z, rx, rz`, Wasserhöhe `level`) |
 | `rails` | Bahn (`kind: 'train'`) oder Straßenbahn (`'tram'`) als Linie. Kreuzungen mit der Strecke werden erkannt: auf gleicher Höhe = Übergang mit Schranken/Blinklicht, Schiene ≥ 4 m höher = Brücke |
 | `obstacles` | `walkers` (Tiere queren die Straße), `mover` (langsames Fahrzeug, Windschatten gibt Turbo) |
+| `trestle` | Fahrbahn auf Stützen (Achterbahn): `from`, `to`, `h: [[Anteil, Höhe], ...]`; das Gelände bleibt unten |
+| `attractions` | Jahrmarkt-Attraktionen aus `../engine/markt.js` (Riesenrad, Autoscooter, Fässer, Schilder, Bögen über der Bahn …), Beispiele in `urfix-fiasko.js` |
 | `items`, `boosts` | Reihen von Item-Boxen und Turbo-Felder |
 | `landmarks` | einzelne Deko-Teile mit Weltkoordinaten |
 
@@ -34,7 +36,7 @@ als Zonen-Anteil (`'see:0.5'`) oder relativ zu einem Kontrollpunkt (`'#14+20'` =
 - `gardens`: Vorgärten (Haus, Zaun, Briefkasten, Zwerg, Blumen, Bäume, Spielzeug).
 - `set`: einzelne Teile an bestimmten Stellen.
 
-Bauteile stehen in `../engine/props.js`. Zu nahe an der Fahrbahn wird nichts platziert (`clear`).
+Bauteile stehen in `../engine/props.js`, die vom Jahrmarkt in `../engine/props-markt.js`. Zu nahe an der Fahrbahn wird nichts platziert (`clear`).
 
 ## Grafik-Budget (Iris 540)
 
