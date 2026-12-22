@@ -5,6 +5,7 @@ export const TRACKS = [
   { id: 'rebhuhnwegstrasse', name: 'Rebhuhnwegstraße', emoji: '🐦', km: 3.7, level: 'leicht', file: './rebhuhnwegstrasse.js' },
   { id: 'urfix-fiasko', name: 'Urfix-Fiasko', emoji: '🎡', km: 4.3, level: 'mittel', file: './urfix-fiasko.js' },
   { id: 'sonnenwiesen-ring', name: 'Sonnenwiesen-Ring', emoji: '🌼', km: 0.9, level: 'zum Eingrooven', file: './sonnenwiesen-ring.js' },
+  { id: 'himmelreichstrassengasse', name: 'Himmelreichstraßengasse', emoji: '☁️', km: 3.8, level: 'mittel', file: './himmelreichstrassengasse.js' },
 ];
 export const DEFAULT_TRACK = 'rebhuhnwegstrasse';
 export const LAPS_MIN = 1, LAPS_MAX = 5, LAPS_DEFAULT = 3;

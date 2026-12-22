@@ -77,6 +77,7 @@ export class Track {
     });
     for (const sf of d.surfaces || []) { const s0 = this.at(sf.from), s1 = this.at(sf.to); main.mark(main.SURF, s0, s1 < s0 ? s1 + this.LEN : s1, SURF[sf.surface]); }
     for (const b of d.bumps || []) main.addBump(this.at(b.at), b.h ?? 0.25, b.len ?? 6);
+    for (const b of d.bridges || []) { main.NOTERRAIN ||= new Uint8Array(main.N); main.mark(main.NOTERRAIN, this.at(b.from), this.at(b.to), 1); }   // Brücke: Gelände bleibt unten
     for (const r of d.ramps || []) this.addRamp(main, this.at(r.at), r.h, r.up ?? 14, r.down ?? 3);
     this.trestles = (d.trestle || []).map((tr) => this.addTrestle(main, tr));
     for (const b of d.bridges || []) { main.NOTERRAIN ||= new Uint8Array(main.N); main.mark(main.NOTERRAIN, this.at(b.from), this.at(b.to), 1); }   // Brücke: Gelände bleibt unten
@@ -239,6 +240,7 @@ export class Track {
       const s = hl.scale;
       h = hl.amp * (0.6 * Math.sin(x / s * 1.3 + 1.7) * Math.cos(z / s * 0.9 + 0.4) + 0.4 * Math.sin((x + z) / s * 2.1 + 0.3)) + (hl.base || 0);
     }
+    for (const P of g.peaks || []) h += P.h * smooth(1, P.flat ?? 0, Math.hypot((x - P.x) / P.rx, (z - P.z) / P.rz));   // Berge
     for (const L of this.data.lakes || []) {
       const r = Math.sqrt(((x - L.x) / L.rx) ** 2 + ((z - L.z) / L.rz) ** 2);
       const w = smooth(1.3, 0.85, r);
@@ -499,7 +501,7 @@ export class Track {
           if (!wall[i] || p.GAP[i] || kind === 'none') { i += step; continue; }
           const lat = sg * (p.W[i] / 2 + 3.4);
           const x = p.X[i] + p.NX[i] * lat, zz = p.Z[i] + p.NZ[i] * lat;
-          const y = p.terrain ? this.terrainY(x, zz) : p.Y[i] + lat * p.BANK[i];
+          const y = p.terrain && !(p.NOTERRAIN && p.NOTERRAIN[i]) ? this.terrainY(x, zz) : p.Y[i] + lat * p.BANK[i];
           if (SEGK[kind]) {
             const j = p.wrap(i + step);
             const xj = p.X[j] + p.NX[j] * lat, zj = p.Z[j] + p.NZ[j] * lat;
