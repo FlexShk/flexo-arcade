@@ -569,7 +569,8 @@ function updateKart(k, dt) {
     k.vy -= GRAVITY * dt; k.y += k.vy * dt;
     if (gy !== null && k.y <= gy) {
       if (k.vy < -9 && k.human) { sendTo(k.pid, { t: 'buzz', ms: 50 }); }
-      k.y = gy; k.vy = 0; k.air = false;
+      // dem Gefälle weiter folgen, sonst hüpft das Kart bergab bei jeder Landung gleich wieder los
+      k.y = gy; k.vy = gr.y !== null ? clamp((gy - gr.y) / dt, -30, 0) : 0; k.air = false;
     }
   } else if (gy === null || gy < k.y - 0.02 && (gy - k.y) / dt < k.vy - GRAVITY * dt) {
     k.air = true; k.vy -= GRAVITY * dt; k.y += k.vy * dt;   // Boden fällt schneller weg als die Schwerkraft zieht

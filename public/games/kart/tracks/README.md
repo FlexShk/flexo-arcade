@@ -13,6 +13,9 @@ Gebaut wird sie von `../engine/track.js`. Vorlage: `rebhuhnwegstrasse.js` (alle 
 | `ground` | Grundfarbe, `hills: { amp, scale }` sanfte Hügel abseits der Strecke, `margin` |
 | `road` | Standard-Fahrbahn: `width`, `color`/`color2`, `line` (`none`/`dashed`/`solid`), `edge` (Randlinie), `curb` (Randstein-Farben) |
 | `ctrl` | Kontrollpunkte `[x, z, Höhe, { w: Breite, bank: Querneigung in Grad }]`, geschlossene Runde |
+| `bridges` | Abschnitte `from`/`to`, in denen das Gelände unter der Fahrbahn unten bleibt (die Brücke selbst baut `details`) |
+| `ground.peaks` | Berge im Gelände: `x, z, rx, rz`, Höhe `h`, flacher Gipfel bis Anteil `flat` |
+| `update` | Funktion `(track, dt, time, karts, fx) => {}` für Bewegtes, das auf Karts wirkt; `karts` ist nur im Rennen gefüllt. Vorlage: `himmelreich-details.js` |
 | `zones` | Abschnitte ab Kontrollpunkt `from`: `name` (wird beim Einfahren angezeigt), `barrier`, `surface`, `road`, `ground`, `deco` |
 | `bumps`, `ramps` | Bodenwellen und Sprungschanzen im Höhenprofil |
 | `surfaces` | Abschnitte mit anderem Belag: `asphalt`, `grass` (langsam), `sand` (rutschig), `wood`, `path` |
