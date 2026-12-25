@@ -209,7 +209,7 @@ export default {
     tippfoto(ctx, { x, y }) {
       const in_ = ([a, b, c, d]) => x >= a && y >= b && x <= c && y <= d, F = STELLEN;
       if (in_(F.stern)) { if (ctx.istGeloest('handschuh')) { ctx.sage('Der Sternknopf am linken Handschuh.'); return; } ctx.geloest('handschuh'); ctx.beweis('foto_kundin_handschuh'); ctx.sage('Drei Knöpfe, der mittlere ist ein Stern. Der wurde ersetzt!'); pruefeEnde(ctx); return; }
-      ctx.sage(in_(F.knoepfe) ? 'Drei gleiche, runde Knöpfe am rechten Handschuh.' : in_(F.kranz) ? 'Ein Adventkranz. Manche Kerzen brennen, manche noch nicht.' : F.uhren.some(in_) ? 'Eine der vier Uhren im Laden. Sie sind sich nicht einig.' : in_(F.kopf) ? 'Der Hut sitzt tief. Das Gesicht ist nicht zu erkennen.' : in_(F.werk) ? 'Das Zusatzwerk, frisch geputzt und noch ganz.' : 'Hier ist nichts Besonderes.');
+      ctx.sage(in_(F.knoepfe) ? 'Drei gleiche, runde Knöpfe am rechten Handschuh.' : in_(F.kranz) ? 'Ein Adventkranz. Manche Kerzen brennen, manche noch nicht.' : F.uhren.some(in_) ? 'Eine der vier Uhren im Laden. Sie sind sich nicht einig.' : in_(F.kopf) ? 'Der Hut sitzt tief, davor ein dichter Schleier. Das Gesicht ist nicht zu erkennen.' : in_(F.werk) ? 'Das Zusatzwerk, frisch geputzt und noch ganz.' : 'Hier ist nichts Besonderes.');
     },
     stellen(ctx, { min, tag, mond }) { if (!ctx.istGeloest('meister')) ctx.z.meister = { min: +min || 0, tag: +tag || 0, mond: +mond || 0 }; },
     meister(ctx, { min, tag, mond }) {

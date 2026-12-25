@@ -149,7 +149,7 @@ const pruef = {
     auf.append(...raeder, anzeige);
     const plaetze = PLATZ.map((n, i) => h('button.knopf.dunkel', { style: { flex: '1 1 45%', padding: '9px 4px 7px', fontSize: '15px' }, onclick: () => { wahl = api.lokal.p = i; neu(a); } }));
     const kasten = h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(6,1fr)', gap: '4px', margin: '8px 0' } });
-    const los = h('button.knopf', { style: { width: '100%' }, onclick: () => a.tu('lauf') }, 'Aufziehen und laufen lassen');
+    const los = h('button.knopf', { style: { width: '100%' }, onclick: () => { buehne.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); a.tu('lauf'); } }, 'Aufziehen und laufen lassen');
     el.append(buehne, h('div.reihe', { style: { gap: '6px' } }, plaetze), kasten, los);
     let kkey = '';
     function neu(b) {
