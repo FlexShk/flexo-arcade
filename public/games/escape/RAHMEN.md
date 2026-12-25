@@ -79,7 +79,7 @@ Alle Koordinaten sind 1920×1080, `x, y` links oben, `b` Breite, `h` Höhe.
 ## api (Handy, Nahansichten)
 
 `z`, `ich`, `hand` (Gegenstand in der Hand oder null), `inventar`, `beweise`, `anzahl`, `nummer`, `figurId`, `tv`, `basis` (Raumordner als URL),
-`lokal` (bleibt je Nahansicht auf diesem Handy erhalten), `hat(id)`, `hatBeweis(id)`, `istGeloest(id)`, `beweisInfo(id)`,
+`lokal` (bleibt je Nahansicht auf diesem Handy erhalten und geht beim „Allen zeigen“ mit an den TV, also JSON-tauglich: offener Reiter, Auswahl usw.), `hat(id)`, `hatBeweis(id)`, `istGeloest(id)`, `beweisInfo(id)`,
 `jetzt()` (mit dem TV abgeglichene Uhrzeit in ms, für Lichtsignale u. Ä.),
 `teile(n)` (welche von n Hinweisteilen dieses Handy sieht: bei 1 Spieler alle, sonst verteilt, immer mindestens einer, stellt sich bei Ausfall um),
 `tu(name, daten)` (Promise mit dem Rückgabewert der Aktion, null bei Zeitüberschreitung), `sage(text)`, `lupe(url, titel)`,
@@ -101,6 +101,7 @@ Aktionen müssen doppelte Aufrufe vertragen: Zwei Leute tippen gleichzeitig.
 `h('div.klasse', {onclick, style}, kinder…)`, `text('Absatz mit *kursiv* und **fett**')`, `walzen({stellen, zeichen, start, beiAenderung})`,
 `tabs({Titel: element})`, `ziehbar(el, bezug, fn)`, `punkt(ev, el)` (Zeigerposition in Entwurfs-Pixeln, immer statt clientX benutzen), `wackeln(el)`, `lupe(url)`.
 Einbinden aus einem Raum: `import { h } from '../../../engine/ui.js'`.
+Beim Ziehen das Element nicht im DOM umhängen (`append`), sonst reißt der Finger ab; `zIndex` benutzen.
 Porträts in Winterstein: `portraet(id)` aus `../portraets.js`. IDs: `kommissarin, detektiv, medizinerin, reporter, winterstein, helene, brandauer, sandor, krahl`.
 
 ## Grundstil (`engine/stil.css`, Werte von Winterstein)
@@ -110,6 +111,8 @@ Schriften: `--titel` Limelight, `--ui` Josefin, `--text` Garamond, `--hand` Hand
 Knöpfe: `.knopf`, `.knopf.dunkel`, `.knopf.rot`. Papier: `.papier` plus `hand`, `maschine`, `telegramm`, `zeitung`, `karteikarte`; `.gerissen` für Rissränder.
 Bilder: Szenen 1920×1080 JPG (Qualität etwa 82, unter 500 KB), Nahaufnahmen 1080 px breit. Kein Blut, kein Ton.
 Text am TV mindestens 26 px. Anrede der Spieler: ihr. Österreichisches Deutsch darf durchschimmern.
+
+Oben 90 px sind von Titel, Team und Uhr belegt, unten in der Mitte erscheinen kurze Meldungen. Nichts Wichtiges ganz oben platzieren.
 
 ## Ausprobieren
 

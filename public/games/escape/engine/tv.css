@@ -3,7 +3,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; cursor
 #buehne { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; margin: -540px 0 0 -960px; overflow: hidden; color: var(--elfenbein); font: 400 30px/1.3 var(--ui); background: var(--nacht); }
 .bildschirm { position: absolute; inset: 0; }
 .hintergrund { position: absolute; inset: 0; background-size: cover; background-position: center; }
-.vignette { position: absolute; inset: 0; background: radial-gradient(75% 75% at 50% 48%, transparent 55%, #000a), linear-gradient(transparent 80%, #000b); pointer-events: none; }
+.vignette { position: absolute; inset: 0; background: radial-gradient(85% 85% at 50% 48%, transparent 60%, #0009), linear-gradient(transparent 86%, #0007); pointer-events: none; }
 
 /* Lobby */
 .lobby .hintergrund { filter: brightness(.38) saturate(.8); }
@@ -23,32 +23,38 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; cursor
 
 /* Fallauswahl */
 .faelle { background: radial-gradient(70% 60% at 50% 20%, var(--nacht3), var(--nacht)); }
-.plakate { position: absolute; left: 110px; right: 110px; top: 560px; bottom: 120px; display: flex; gap: 34px; justify-content: center; }
-.plakat { flex: 1; max-width: 700px; position: relative; border: 2px solid var(--akzent); background-size: cover; background-position: center; display: flex; align-items: flex-end; }
-.plakat div { width: 100%; padding: 90px 26px 20px; background: linear-gradient(transparent, #000d 60%); }
-.plakat small { display: block; font-size: 24px; letter-spacing: .08em; } .plakat b { display: block; font: 400 46px/1.1 var(--titel); margin: 4px 0 8px; } .plakat span { display: block; font: 400 27px/1.25 var(--text); }
+.faelle .titel { top: 56px; } .faelle .titel h1 { font-size: 96px; }
+.faelle .qr { top: 40px; right: 70px; width: auto; display: grid; grid-template-columns: auto 210px; column-gap: 26px; align-content: center; text-align: right; } .faelle .qr img { width: 210px; height: 210px; grid-area: 1 / 2 / 4 / 3; margin: 0; } .faelle .qr br { display: none; }
+.plakate { position: absolute; left: 70px; right: 70px; top: 290px; bottom: 96px; display: flex; gap: 34px; justify-content: center; }
+.plakat { flex: 1; max-width: 760px; position: relative; border: 2px solid var(--akzent); outline: 1px solid var(--akzent-dunkel); outline-offset: 7px; background: #06080c top center / auto 385px no-repeat; display: flex; align-items: flex-end; }
+.plakat div { width: 100%; padding: 110px 28px 22px; background: linear-gradient(transparent, #06080c 120px); }
+.plakat small { display: block; font-size: 26px; letter-spacing: .06em; color: var(--akzent-hell); } .plakat b { display: block; font: 400 46px/1.1 var(--titel); margin: 6px 0 10px; } .plakat span { display: block; font: 400 28px/1.27 var(--text); min-height: 107px; }
+.plakat ol { margin: 14px 0 0; padding: 14px 0 0; list-style: none; border-top: 1px solid var(--akzent-dunkel); counter-reset: k; font-size: 27px; line-height: 1.4; } .plakat li::before { counter-increment: k; content: counter(k) '  '; color: var(--akzent-hell); font-weight: 600; white-space: pre; }
+.faelle .fussnote { bottom: 24px; }
 
 /* Raum */
 .raum .grund, .raum .ebene { position: absolute; }
 .raum .grund { inset: 0; width: 1920px; height: 1080px; }
 .raum canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
 .leiste { position: absolute; left: 0; right: 0; top: 0; height: 84px; display: flex; align-items: center; gap: 30px; padding: 6px 48px 0; background: linear-gradient(color-mix(in srgb, var(--tief) 93%, transparent), color-mix(in srgb, var(--tief) 0%, transparent)); }
-.leiste .kap { font: 400 34px/1 var(--titel); color: var(--akzent-hell); flex: 1; }
+.leiste .kap { max-width: 480px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: auto; font: 400 34px/1 var(--titel); color: var(--akzent-hell); }
 .leiste .uhr { font: 600 36px/1 var(--ui); font-variant-numeric: tabular-nums; }
 .leiste .rauten { display: flex; gap: 12px; } .leiste .rauten i { width: 17px; height: 17px; transform: rotate(45deg); border: 2px solid var(--akzent); } .leiste .rauten i.an { background: var(--akzent-hell); }
-.team { position: absolute; left: 40px; bottom: 34px; display: flex; gap: 22px; }
-.team .person { display: flex; align-items: center; gap: 14px; background: color-mix(in srgb, var(--nacht) 81%, transparent); border: 1px solid var(--akzent-dunkel); border-left: 6px solid var(--f); padding: 8px 20px 8px 8px; }
-.team .person svg { width: 78px; height: 92px; display: block; } .team .person b { display: block; font-size: 28px; line-height: 1.1; } .team .person span { font-size: 24px; opacity: .85; } .team .person.weg { opacity: .4; }
+.team { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; gap: 14px; }
+.team .person { display: flex; align-items: center; gap: 12px; background: color-mix(in srgb, var(--nacht) 82%, transparent); border: 1px solid var(--akzent-dunkel); border-left: 6px solid var(--f); padding: 5px 16px 5px 5px; }
+.team .person svg { width: 58px; height: 68px; display: block; } .team .person b { display: block; font-size: 27px; line-height: 1.1; } .team .person span { display: block; font-size: 26px; line-height: 1.15; opacity: .85; max-width: 235px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .team .person.weg { opacity: .4; }
 .finger { position: absolute; width: 70px; height: 70px; margin: -35px; border-radius: 50%; border: 5px solid var(--f); box-shadow: 0 0 22px var(--f); animation: finger 1.1s forwards; }
 @keyframes finger { from { transform: scale(.2); } 40% { transform: scale(1); opacity: 1; } to { transform: scale(1.2); opacity: 0; } }
 .glanz { position: absolute; border: 4px solid var(--akzent-hell); border-radius: 16px; box-shadow: 0 0 34px var(--akzent-hell), inset 0 0 34px color-mix(in srgb, var(--akzent-hell) 33%, transparent); animation: glanz 4s forwards; }
 @keyframes glanz { 0% { opacity: 0; } 20%, 70% { opacity: .95; } 100% { opacity: 0; } }
-.erzaehler { position: absolute; left: 50%; bottom: 168px; transform: translateX(-50%); max-width: 1350px; width: max-content; padding: 22px 44px; background: color-mix(in srgb, var(--tief) 93%, transparent); border: 1px solid var(--akzent); outline: 1px solid var(--akzent-dunkel); outline-offset: 7px; font: 400 39px/1.32 var(--text); text-align: center; animation: auf .4s; }
+.erzaehler { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); max-width: 1350px; width: max-content; padding: 22px 44px; background: color-mix(in srgb, var(--tief) 93%, transparent); border: 1px solid var(--akzent); outline: 1px solid var(--akzent-dunkel); outline-offset: 7px; font: 400 39px/1.32 var(--text); text-align: center; animation: auf .4s; }
 @keyframes auf { from { opacity: 0; transform: translate(-50%, 20px); } }
 .erzaehler small { display: block; font: 600 25px/1.2 var(--ui); letter-spacing: .14em; color: var(--akzent-hell); margin-bottom: 8px; text-transform: uppercase; }
 .gezeigt { position: absolute; inset: 0; background: color-mix(in srgb, var(--tief) 85%, transparent); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
 .gezeigt > b { font: 600 32px/1 var(--ui); color: var(--akzent-hell); }
 .gezeigt .rahmen { position: relative; background: linear-gradient(var(--nacht2), var(--nacht)); border: 2px solid var(--akzent); overflow: hidden; }
+
+.bildschirm:has(.gezeigt) ~ .erzaehler { left: 40px; bottom: 40px; max-width: 430px; transform: none; font-size: 32px; padding: 18px 24px; animation: ein .4s; }
 
 /* Film, Pause, Abschluss */
 .film { position: absolute; inset: 0; background: var(--tief); }
