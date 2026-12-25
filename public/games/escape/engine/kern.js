@@ -1,29 +1,31 @@
 // Spielkern des Escape-Rooms. Läuft nur am Fernseher, ohne DOM (dadurch in Node testbar).
 // Hält den gesamten Spielstand, führt die Aktionen der Räume aus und baut die Sicht für jedes Handy.
-import { UEBERGABE } from './beweise.js';
 
-export const RAUM_FOLGE = ['raum1', 'raum2', 'raum3'];
 export const MAX_SPIELER = 4;
 export const TIPP_STRAFE = [60, 120, 240]; // Sekunden je Hinweisstufe
 const FEHLT_NACH_MS = 15000;               // so lange behält ein getrenntes Handy seinen Wissensanteil
 const kopie = (o) => JSON.parse(JSON.stringify(o));
 
 export class Spiel {
-  // raeume: { raum1: Definition, … }; senden(id, nachricht); ereignis(name, daten) geht an die TV-Anzeige
-  constructor({ raeume, senden = () => {}, ereignis = () => {}, licht = () => {}, jetzt = () => Date.now(), folge = RAUM_FOLGE }) {
-    Object.assign(this, { raeume, senden, ereignis, licht, jetzt, folge });
+  // faelle: { id: { …fall.js, module: { raum1: Definition, … } } }; senden(id, nachricht); ereignis(name, daten) geht an die TV-Anzeige
+  constructor({ faelle, senden = () => {}, ereignis = () => {}, licht = () => {}, jetzt = () => Date.now() }) {
+    Object.assign(this, { faelle, senden, ereignis, licht, jetzt });
     this.spieler = new Map();
-    this.neuerStand();
+    this.staende = {}; // gespeicherte Stände je Fall
+    this.neuerStand(null);
   }
 
-  neuerStand() {
-    this.S = { v: 1, phase: 'lobby', raum: null, raeume: {}, beweise: [], film: null, gezeigt: null, pause: false, abschluss: null, tvSzene: null };
+  neuerStand(fall) {
+    this.S = { v: 1, fall, phase: 'lobby', raum: null, raeume: {}, beweise: [], film: null, gezeigt: null, pause: false, abschluss: null, tvSzene: null };
   }
+  get fall() { return this.faelle[this.S.fall]; }
+  get raeume() { return this.fall ? this.fall.module : {}; }
+  get folge() { return this.fall ? this.fall.raeume : []; }
   get def() { return this.raeume[this.S.raum]; }
   get r() { return this.S.raeume[this.S.raum]; }
 
   // ---- Spieler ------------------------------------------------------
-  beitreten(id, name, figur) {
+  beitreten(id, name) {
     let p = this.spieler.get(id);
     if (!p) {
       // Dasselbe Handy in neuem Tab: gleicher Name, gerade getrennt → Platz übernehmen
@@ -35,17 +37,25 @@ export class Spiel {
         this.spieler.delete(weg.id);
       }
     }
-    const besetzt = new Set([...this.spieler.values()].filter((q) => q.id !== id).map((q) => q.figur));
-    if (besetzt.has(figur)) figur = [0, 1, 2, 3].find((f) => !besetzt.has(f));
     if (!p) {
       const plaetze = new Set([...this.spieler.values()].map((q) => q.platz));
-      p = { id, platz: [0, 1, 2, 3].find((n) => !plaetze.has(n)), hand: null, nah: null, szene: null };
+      p = { id, figur: null, platz: [0, 1, 2, 3].find((n) => !plaetze.has(n)), hand: null, nah: null, szene: null };
     }
-    Object.assign(p, { name, figur, online: true });
+    Object.assign(p, { name, online: true });
     if (this.def && !this.def.szenen[p.szene]) p.szene = this.S.tvSzene;
     this.spieler.set(id, p);
-    this.S.leer = false;
+    if (this.S.phase !== 'lobby') this.figurenVerteilen();
     return p;
+  }
+  // Wer beim Start noch keine Figur hat, bekommt eine freie
+  figurenVerteilen() {
+    for (const p of this.spieler.values()) if (p.figur == null) p.figur = [0, 1, 2, 3].find((f) => ![...this.spieler.values()].some((q) => q.figur === f));
+  }
+  waehleFall(id) {
+    if (id && !this.faelle[id]) return false;
+    this.neuerStand(id || null);
+    for (const p of this.spieler.values()) p.figur = null;
+    return true;
   }
   verlassen(id) {
     const p = this.spieler.get(id);
@@ -65,7 +75,8 @@ export class Spiel {
   starten(raumId) {
     if (!this.verfuegbar(raumId)) return false;
     const erster = this.folge.find((r) => this.verfuegbar(r));
-    this.neuerStand();
+    this.neuerStand(this.S.fall);
+    this.figurenVerteilen();
     this.raumBeginnen(raumId, raumId !== erster);
     return true;
   }
@@ -73,7 +84,7 @@ export class Spiel {
     const S = this.S, def = this.raeume[id];
     // Beweise der Vorräume ergänzen, die (noch) nicht im Notizbuch stehen
     for (const vor of this.folge.slice(0, Math.max(0, this.folge.indexOf(id)))) {
-      for (const b of UEBERGABE[vor] || []) if (!S.beweise.includes(b)) S.beweise.push(b);
+      for (const b of this.fall.uebergabe?.[vor] || []) if (!S.beweise.includes(b)) S.beweise.push(b);
     }
     S.raum = id;
     S.raeume[id] = { z: def.start ? def.start() : {}, inventar: [], geloest: [], tipps: {}, gesehen: [], zeit: 0, strafe: 0, falsch: 0 };
@@ -157,8 +168,7 @@ export class Spiel {
   }
   beweisInfo(id) {
     for (const def of Object.values(this.raeume)) if (def.beweise?.[id]) return def.beweise[id];
-    for (const liste of Object.values(UEBERGABE.info)) if (liste[id]) return liste[id];
-    return { titel: id, text: '' };
+    return this.fall?.beweise?.[id] || { titel: id, text: '' };
   }
 
   abschliessen(info) {
@@ -185,13 +195,17 @@ export class Spiel {
     if (!p) return false;
     const spielt = S.phase === 'spiel' && !S.pause;
     switch (m.a) {
+      case 'fall': return S.phase === 'lobby' && this.waehleFall(m.fall);
+      case 'figur':
+        if (S.phase !== 'lobby' || !S.fall || ![0, 1, 2, 3].includes(m.figur) || [...this.spieler.values()].some((q) => q !== p && q.figur === m.figur)) return false;
+        p.figur = m.figur; return true;
       case 'start': return S.phase === 'lobby' && this.starten(m.raum);
       case 'weiter':
         if (S.phase !== 'abschluss') return false;
         if (S.abschluss.naechster) this.raumBeginnen(S.abschluss.naechster, false); else this.lobby(true);
         return true;
       case 'lobby': this.lobby(S.phase === 'abschluss' && !S.abschluss.naechster); return true;
-      case 'fortsetzen': return S.phase === 'lobby' && this.fortsetzen(this.gespeichert);
+      case 'fortsetzen': return S.phase === 'lobby' && this.fortsetzen(this.staende[S.fall]);
       case 'raus': if (S.phase !== 'lobby') return false; this.spieler.delete(id); return true;
       case 'szene': {
         const sz = spielt && this.def.szenen[m.szene];
@@ -247,16 +261,17 @@ export class Spiel {
     return true;
   }
   lobby(fertig) {
-    this.gespeichert = fertig ? null : this.S.phase === 'lobby' ? this.gespeichert : this.sichern();
-    this.neuerStand();
+    this.staende[this.S.fall] = fertig ? null : this.sichern();
+    this.neuerStand(this.S.fall);
     for (const p of [...this.spieler.values()]) if (!p.online) this.spieler.delete(p.id); else p.nah = null;
   }
 
   // ---- Speichern ------------------------------------------------------
-  sichern() { return this.S.phase === 'lobby' ? this.gespeichert || null : kopie(this.S); }
+  sichern() { return this.S.phase === 'lobby' ? this.staende[this.S.fall] || null : kopie(this.S); }
   fortsetzen(stand) {
-    if (!stand || stand.v !== 1 || !this.verfuegbar(stand.raum)) return false;
+    if (!stand || stand.v !== 1 || !this.faelle[stand.fall]?.module[stand.raum]) return false;
     this.S = kopie(stand);
+    this.figurenVerteilen();
     // Neue Felder aus einem Update ergänzen, damit alte Spielstände weiterlaufen
     if (this.def.start) this.r.z = { ...this.def.start(), ...this.r.z };
     Object.assign(this.S, { gezeigt: null, pause: false, umsehen: 0 });
@@ -270,14 +285,15 @@ export class Spiel {
   sicht(id) {
     const S = this.S, p = this.spieler.get(id), akt = this.aktive();
     const s = {
-      t: 'zustand', phase: S.phase, pause: S.pause, jetzt: this.jetzt(),
+      t: 'zustand', fall: S.fall, phase: S.phase, pause: S.pause, jetzt: this.jetzt(),
       ich: p ? { id: p.id, name: p.name, figur: p.figur, platz: p.platz, hand: p.hand, szene: p.szene } : null,
       spieler: [...this.spieler.values()].map(({ id, name, figur, online, nah }) => ({ id, name, figur, online, nah })),
       anzahl: Math.max(1, akt.length), nummer: Math.max(0, akt.findIndex((q) => q.id === id)),
     };
+    if (S.phase === 'lobby' && !S.fall) return s;
     if (S.phase === 'lobby') {
       s.kapitel = this.folge.map((r, i) => ({ id: r, nr: i + 1, titel: this.raeume[r]?.titel || 'Folgt in Kürze', da: this.verfuegbar(r) }));
-      const g = this.gespeichert;
+      const g = this.staende[S.fall];
       s.stand = g && this.verfuegbar(g.raum) ? { titel: this.raeume[g.raum].titel, zeit: g.raeume[g.raum].zeit } : null;
       return s;
     }

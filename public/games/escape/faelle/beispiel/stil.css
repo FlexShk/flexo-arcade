@@ -1,0 +1,2 @@
+/* Nur was anders sein soll. Schriften mit eigenem @font-face, Pfade relativ zu dieser Datei. */
+:root { --akzent: #7fb0b8; --akzent-hell: #b9e3e8; --akzent-dunkel: #3f6a72; }

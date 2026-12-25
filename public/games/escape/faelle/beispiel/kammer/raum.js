@@ -1,5 +1,5 @@
-// Mini-Beispielraum: zeigt alle Bausteine des Rahmens. Aufruf am TV: /games/escape/?raum=beispiel
-import { h, text, walzen } from '../../engine/ui.js';
+// Mini-Beispielraum: zeigt alle Bausteine des Rahmens. Aufruf am TV: /games/escape/?fall=beispiel
+import { h, text, walzen } from '../../../engine/ui.js';
 
 export default {
   titel: 'Beispielkammer',
@@ -37,7 +37,7 @@ export default {
         for (const i of api.teile(2)) el.append(h('div.papier.hand', { style: { marginBottom: '12px' } }, zettel[i]));
         el.append(text('*Der andere Zettel ist kaum zu lesen. Vielleicht hat jemand bessere Augen.*', 'leise'));
       },
-      blick: { reporter: 'Beide Zettel stammen von derselben Hand.' },
+      blick: { gelb: 'Beide Zettel stammen von derselben Hand.' },
     },
     truhe: {
       titel: 'Truhe',

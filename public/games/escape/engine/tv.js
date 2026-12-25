@@ -1,13 +1,11 @@
 // Fernseher: hält den Spielstand (kern.js), zeichnet Raum, Zwischenszenen und Wertung.
-// Adresse zum Entwickeln: ?raum=beispiel startet einen Raum direkt, ?film=0 überspringt den Vorspann.
+// Adresse zum Entwickeln: ?fall=beispiel oder ?fall=…&raum=raum2 startet einen Raum direkt, ?film=0 überspringt den Vorspann.
 import { h, uhr, text, nahansicht, einpassen, wert } from './ui.js';
-import { Spiel, RAUM_FOLGE } from './kern.js';
-import { ladeRaeume, raumBasis } from './kapitel.js';
-import { FIGUREN } from './figuren.js';
-import { portraet } from './portraets.js';
+import { Spiel } from './kern.js';
+import { FAELLE, ladeFaelle, fallBasis, raumBasis as raumPfad, stilSetzen } from './kapitel.js';
 import { effekt } from './effekte.js';
 
-const SCHLUESSEL = 'escape_stand';
+const SCHLUESSEL = 'escape_stand_'; // + Fall
 const frage = new URLSearchParams(location.search);
 const buehne = document.getElementById('buehne');
 const passe = () => { buehne.style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`; };
@@ -15,12 +13,12 @@ addEventListener('resize', passe); passe();
 
 let ws, adresse = '', letztePhase = '';
 const wsSend = (m) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
-const extra = frage.get('raum');
-const folge = extra && !RAUM_FOLGE.includes(extra) ? [extra] : RAUM_FOLGE;
-const raeume = await ladeRaeume(folge);
-const spiel = new Spiel({ raeume, folge, senden: (to, m) => wsSend({ ...m, to }), ereignis, licht: (m) => wsSend({ t: 'licht', ...m }) });
+const extra = frage.get('fall'); // Entwicklung: direkt in einen Fall oder Raum, ohne zu speichern
+const faelle = await ladeFaelle(extra ? [extra] : FAELLE);
+const spiel = new Spiel({ faelle, senden: (to, m) => wsSend({ ...m, to }), ereignis, licht: (m) => wsSend({ t: 'licht', ...m }) });
+const raumBasis = (id) => raumPfad(spiel.S.fall, id), figuren = () => spiel.fall.figuren, portraet = (id) => spiel.fall.portraet(id);
 window.spiel = spiel; // für Tests und Fehlersuche
-try { spiel.gespeichert = JSON.parse(localStorage.getItem(SCHLUESSEL)); } catch { /* kaputter Stand zählt als keiner */ }
+if (!extra) for (const f of Object.keys(faelle)) try { spiel.staende[f] = JSON.parse(localStorage.getItem(SCHLUESSEL + f)); } catch { /* kaputter Stand zählt als keiner */ }
 
 // ---- Verbindung ---------------------------------------------------------
 function connect() {
@@ -32,16 +30,14 @@ function connect() {
 function onMsg(m) {
   if (m.t === 'goto') { if (m.display !== location.pathname) location.href = m.display; return; }
   if (m.t === 'join') {
-    if (!spiel.beitreten(m.id, m.name, m.char)) { wsSend({ t: 'voll', to: m.id }); return; }
-    if (extra && spiel.S.phase === 'lobby') { spiel.starten(extra); if (frage.get('film') === '0') spiel.S.film = null; }
+    if (!spiel.beitreten(m.id, m.name)) { wsSend({ t: 'voll', to: m.id }); return; }
+    if (extra && spiel.S.phase === 'lobby') { spiel.waehleFall(extra); spiel.starten(frage.get('raum') || spiel.folge[0]); if (frage.get('film') === '0') spiel.S.film = null; }
     geaendert();
   } else if (m.t === 'leave') { spiel.verlassen(m.id); geaendert(); }
   else if (m.t === 'esc') {
-    if (m.a === 'hallo') belegtMelden(m.id);
-    else if (spiel.nachricht(m.id, m)) geaendert();
+    if (spiel.nachricht(m.id, m)) geaendert();
   }
 }
-function belegtMelden(to) { wsSend({ t: 'belegt', figuren: [...spiel.spieler.values()].map((p) => p.figur), to }); }
 // In Pause und Lobby darf sich die VM nach einer Weile selbst abschalten, der Stand ist gespeichert
 function phaseMelden() {
   const p = spiel.S.phase === 'spiel' && !spiel.S.pause ? 'race' : 'lobby';
@@ -52,17 +48,18 @@ function geaendert() {
   if (offen) return; offen = true;
   queueMicrotask(() => { offen = false; speichern(); phaseMelden(); verteilen(); malen(); });
 }
-function verteilen() { for (const p of spiel.spieler.values()) if (p.online) wsSend({ ...spiel.sicht(p.id), to: p.id }); if (spiel.S.phase === 'lobby') belegtMelden('all'); }
+function verteilen() { for (const p of spiel.spieler.values()) if (p.online) wsSend({ ...spiel.sicht(p.id), to: p.id }); }
 function speichern() {
-  if (extra) return;
+  if (extra || !spiel.S.fall) return;
+  const ort = SCHLUESSEL + spiel.S.fall;
   const s = spiel.sichern();
   // Ein beendeter Fall wird nicht mehr zum Weiterspielen angeboten
-  if (s && !(s.phase === 'abschluss' && !s.abschluss.naechster)) localStorage.setItem(SCHLUESSEL, JSON.stringify(s)); else localStorage.removeItem(SCHLUESSEL);
+  if (s && !(s.phase === 'abschluss' && !s.abschluss.naechster)) localStorage.setItem(ort, JSON.stringify(s)); else localStorage.removeItem(ort);
 }
 
 // ---- Meldungen ------------------------------------------------------------
 const schlange = []; let spricht = null;
-const figurVon = (id) => { const p = spiel.spieler.get(id); return p && { ...p, f: FIGUREN[p.figur] }; };
+const figurVon = (id) => { const p = spiel.spieler.get(id); return p && { ...p, f: figuren()[p.figur] }; };
 function ereignis(name, d) {
   const wer = d.von != null ? figurVon(d.von)?.name : '';
   if (name === 'melde') sage(d.text, d.kopf);
@@ -95,7 +92,7 @@ function umsehen(szene) {
 // Sicht des Spielers, der etwas zeigt; Bedienung ist am TV abgeschaltet
 function tvApi(vonId) {
   const S = spiel.S, r = spiel.r, p = spiel.spieler.get(vonId), akt = spiel.aktive(), anzahl = Math.max(1, akt.length), nummer = Math.max(0, akt.findIndex((q) => q.id === vonId));
-  const f = FIGUREN[p?.figur ?? 0], nichts = () => Promise.resolve(null);
+  const f = figuren()[p?.figur ?? 0], nichts = () => Promise.resolve(null);
   return {
     tv: true, z: r.z, ich: p || {}, figurId: f.id, figurName: f.name, hand: p?.hand, inventar: r.inventar, anzahl, nummer, basis: raumBasis(S.raum), lokal: {},
     teile: (n) => { const l = []; for (let i = 0; i < n; i++) if (i % anzahl === nummer) l.push(i); return l.length ? l : [nummer % n]; },
@@ -105,30 +102,37 @@ function tvApi(vonId) {
   };
 }
 let key = '', raumEl = null, g = null, effekte = [], gezeigtNah = null, gezeigtWeg = null, gezeigtKey = '';
-const lobbyBild = '/games/escape/engine/titel.jpg';
+const lobbyBild = () => fallBasis(spiel.S.fall) + spiel.fall.bild;
 
 function malen() {
   const S = spiel.S;
+  stilSetzen(spiel.fall);
+  if (!S.fall) { malenFaelle(); return; }
   if (S.phase === 'lobby') { malenLobby(); return; }
   if (S.phase === 'abschluss') { malenAbschluss(); return; }
   malenRaum();
 }
 function wechsel(k, el) { if (k === key) return false; key = k; raumEl = null; gezeigtNah = null; gezeigtKey = ''; buehne.replaceChildren(el()); spricht = null; if (schlange.length) naechste(); return true; }
 
+const qrBox = () => h('div.qr', h('img', { src: adresse ? '/qr.svg?u=' + encodeURIComponent(adresse) : '' }), 'QR-Code scannen', h('br'), h('b', adresse.replace(/^https?:\/\//, '')));
+function malenFaelle() {
+  wechsel('faelle', () => h('div.bildschirm.lobby.faelle', h('div.titel', h('small', 'ESCAPE-KRIMI FÜR 1 BIS 4'), h('h1', 'Welcher Fall?')), qrBox(),
+    h('div.plakate', Object.values(faelle).map((f) => h('div.plakat', { style: { backgroundImage: `url(${fallBasis(f.id)}${f.bild})` } }, h('div', h('small', f.zeile), h('b', f.titel), h('span', f.text))))), h('div.fussnote')));
+  const n = [...spiel.spieler.values()].map((p) => p.name);
+  buehne.querySelector('.fussnote').textContent = n.length ? `Dabei: ${n.join(', ')}. Den Fall wählt ihr am Handy.` : 'QR-Code scannen und mitmachen';
+}
 function malenLobby() {
-  wechsel('lobby', () => h('div.bildschirm.lobby', h('div.hintergrund', { style: { backgroundImage: `url(${lobbyBild})` } }), h('div.vignette'),
-    h('div.titel', h('small', 'WIEN · 19. DEZEMBER 1931'), h('h1', 'Der Fall Winterstein')),
-    h('div.unter', 'Ein verriegeltes Arbeitszimmer, ein toter Auktionator und vier Menschen mit gutem Grund zu lügen. Ein Kriminalfall in drei Räumen für 1 bis 4 Ermittler.'),
-    h('div.qr', h('img', { src: adresse ? '/qr.svg?u=' + encodeURIComponent(adresse) : '' }), 'QR-Code scannen', h('br'), h('b', adresse.replace(/^https?:\/\//, ''))),
-    h('div.riege'), h('div.fussnote')));
+  const F = spiel.fall;
+  wechsel('lobby' + F.id, () => h('div.bildschirm.lobby', h('div.hintergrund', { style: { backgroundImage: `url(${lobbyBild()})` } }), h('div.vignette'),
+    h('div.titel', h('small', F.zeile), h('h1', F.titel)), h('div.unter', F.text), qrBox(), h('div.riege'), h('div.fussnote')));
   const da = new Map([...spiel.spieler.values()].map((p) => [p.figur, p]));
-  buehne.querySelector('.riege').replaceChildren(...FIGUREN.map((f, i) => h('div.figur' + (da.has(i) ? '.da' : ''), h('div', { html: portraet(f.id) }), h('b', da.get(i)?.name || f.name), h('span', da.has(i) ? f.name : f.beruf))));
-  buehne.querySelector('.fussnote').textContent = da.size ? 'Am Handy wählen: ganzer Fall oder einzelnes Kapitel' : 'Handys bereit? Wählt eure Ermittler.';
+  buehne.querySelector('.riege').replaceChildren(...F.figuren.map((f, i) => h('div.figur' + (da.has(i) ? '.da' : ''), h('div', { html: portraet(f.id) }), h('b', da.get(i)?.name || f.name), h('span', da.has(i) ? f.name : f.beruf))));
+  buehne.querySelector('.fussnote').textContent = 'Am Handy: Ermittler wählen, dann den ganzen Fall oder ein einzelnes Kapitel starten';
 }
 
 function malenRaum() {
   const S = spiel.S, def = spiel.def, sz = def.szenen[S.tvSzene], basis = raumBasis(S.raum), a = tvApi();
-  if (wechsel('raum' + S.raum + S.tvSzene, () => {
+  if (wechsel('raum' + S.fall + S.raum + S.tvSzene, () => {
     const c = h('canvas', { width: 960, height: 540 });
     const el = h('div.bildschirm.raum', h('img.grund'), h('div.ebenen'), c, h('div.vignette'), h('div.leiste', h('div.kap'), h('div.rauten'), h('div.uhr')), h('div.team'));
     g = c.getContext('2d'); g.scale(.5, .5); effekte = (sz.effekte || []).map((e) => ({ e, f: effekt(e) }));
@@ -138,13 +142,13 @@ function malenRaum() {
   if (grund.getAttribute('src') !== url) grund.src = url;
   const eb = (sz.ebenen || []).filter((e) => !e.wenn || e.wenn(S.raeume[S.raum].z, a)), ek = JSON.stringify(eb.map((e) => e.bild)), box = raumEl.querySelector('.ebenen');
   if (box.dataset.k !== ek) { box.dataset.k = ek; box.replaceChildren(...eb.map((e) => h('img.ebene', { src: basis + e.bild, style: { left: (e.x || 0) + 'px', top: (e.y || 0) + 'px', width: (e.b || 1920) + 'px', height: (e.h || 1080) + 'px' } }))); }
-  const nr = RAUM_FOLGE.indexOf(S.raum) + 1;
+  const nr = spiel.folge.indexOf(S.raum) + 1;
   raumEl.querySelector('.kap').textContent = (nr ? `Kapitel ${nr}: ` : '') + def.titel;
   const n = def.raetsel.length, weit = spiel.r.geloest.length;
   raumEl.querySelector('.rauten').replaceChildren(...Array.from({ length: n }, (_, i) => h('i' + (i < weit ? '.an' : ''))));
   raumEl.querySelector('.uhr').textContent = uhr(spiel.r.zeit);
   raumEl.querySelector('.team').replaceChildren(...[...spiel.spieler.values()].map((p) => {
-    const f = FIGUREN[p.figur], d = p.nah && def.nahansichten[p.nah];
+    const f = figuren()[p.figur], d = p.nah && def.nahansichten[p.nah];
     return h('div.person' + (p.online ? '' : '.weg'), { style: { '--f': f.farbe } }, h('div', { html: portraet(f.id) }), h('div', h('b', p.name), h('span', !p.online ? 'nicht da' : d ? wert(d.titel, a) : 'sieht sich um')));
   }));
   malenGezeigt(def);
@@ -171,17 +175,17 @@ function malenFilm(basis) {
   if (!f) return;
   const c = spiel.filmKarten()[f.i];
   // eigene Zeichnung: karte.aufbau(el, api) statt oder zusätzlich zu Bild und Text
-  const el = h('div.film' + (c.bild || c.aufbau ? '' : '.ohnebild'), { 'data-k': k }, c.bild ? h('div.hintergrund', { style: { backgroundImage: `url(${c.bild.startsWith('/') ? '' : basis}${c.bild})` } }) : null);
+  const el = h('div.film' + (c.bild || c.aufbau ? '' : '.ohnebild'), { 'data-k': k }, c.bild ? h('div.hintergrund', { style: { backgroundImage: `url(${c.bild.startsWith("/") ? "" : basis}${c.bild})` } }) : null);
   if (c.aufbau) { const e = h('div.bildschirm'); el.append(e); c.aufbau(e, tvApi()); }
   el.append(h('div.karte', c.portraet ? h('div.portraet', { html: portraet(c.portraet) }) : null, c.titel ? h('h2', c.titel) : null, c.text ? text(c.text) : null, h('div.weiter', 'Weiter am Handy')));
   buehne.append(el);
 }
 function malenAbschluss() {
   const a = spiel.S.abschluss, zeile = (w, n) => h('tr', h('td', n), h('td', uhr(w.zeit)), h('td', w.strafe ? '+ ' + uhr(w.strafe) : ''), h('td', `${w.tipps} Hinweise`), h('td', '★'.repeat(w.sterne)));
-  wechsel('abschluss' + a.raum, () => h('div.bildschirm.schluss', h('div.hintergrund', { style: { backgroundImage: `url(${a.bild ? raumBasis(a.raum) + a.bild : lobbyBild})` } }),
+  wechsel('abschluss' + a.raum, () => h('div.bildschirm.schluss', h('div.hintergrund', { style: { backgroundImage: `url(${a.bild ? raumBasis(a.raum) + a.bild : lobbyBild()})` } }),
     h('h1', a.titel || 'Kapitel abgeschlossen'), h('div.sterne', '★'.repeat(a.sterne) + '☆'.repeat(5 - a.sterne)), a.text ? text(a.text) : null,
-    h('table', (a.gesamt || [{ titel: raeume[a.raum].titel, ...a }]).map((w) => zeile(w, w.titel))),
-    h('div', a.naechster ? `Weiter mit: ${raeume[a.naechster].titel}` : 'Danke fürs Ermitteln!')));
+    h('table', (a.gesamt || [{ titel: spiel.raeume[a.raum].titel, ...a }]).map((w) => zeile(w, w.titel))),
+    h('div', a.naechster ? `Weiter mit: ${spiel.raeume[a.naechster].titel}` : 'Danke fürs Ermitteln!')));
 }
 
 // ---- Bild für Bild (höchstens 30 pro Sekunde, nur im Raum) ------------------------

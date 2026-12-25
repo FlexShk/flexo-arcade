@@ -9,7 +9,9 @@
 @font-face { font-family: "Maschine"; src: url("fonts/maschine.woff2") format("woff2"); font-display: block; }
 :root {
   --nacht: #0c121d; --nacht2: #16202f; --nacht3: #24324a;
-  --messing: #c8a15a; --messing-hell: #ecd092; --messing-dunkel: #7d5f2c;
+  --akzent: #c8a15a; --akzent-hell: #ecd092; --akzent-dunkel: #7d5f2c;
+  --akzent-tief: #b98f45; --auf-akzent: #1b130a; --flaeche: #121b29; --tief: #080c14;
+  --messing: var(--akzent); --messing-hell: var(--akzent-hell); --messing-dunkel: var(--akzent-dunkel); /* alte Namen */
   --elfenbein: #efe3c8; --papier: #e9dbb9; --tinte: #231a12; --blautinte: #22304f;
   --bordeaux: #6e1f2c; --rot: #b23a3a; --gruen: #58ad8b;
   --titel: "Limelight", serif; --ui: "Josefin", system-ui, sans-serif; --text: "Garamond", Georgia, serif;
@@ -22,18 +24,18 @@ button { cursor: pointer; }
 /* --- Nahansicht: Entwurfsbreite 360 px (Klasse breit: 640) --- */
 .nah { width: 360px; padding: 14px 14px 18px; color: var(--elfenbein); font: 400 18px/1.35 var(--text); transform-origin: 0 0; user-select: none; -webkit-user-select: none; }
 .nah.breit { width: 640px; }
-.nah h3 { font: 400 22px/1.15 var(--titel); color: var(--messing-hell); margin: 4px 0 8px; font-weight: 400; }
-.nah .nahbild { width: 100%; display: block; border: 1px solid var(--messing-dunkel); border-radius: 3px; margin-bottom: 10px; box-shadow: 0 6px 18px #0008; }
+.nah h3 { font: 400 22px/1.15 var(--titel); color: var(--akzent-hell); margin: 4px 0 8px; font-weight: 400; }
+.nah .nahbild { width: 100%; display: block; border: 1px solid var(--akzent-dunkel); border-radius: 3px; margin-bottom: 10px; box-shadow: 0 6px 18px #0008; }
 .fliess p { margin: 0 0 .6em; } .fliess p:last-child { margin: 0; }
-.blick { margin-top: 12px; padding: 8px 12px; border-left: 3px solid var(--messing); background: #c8a15a1c; font-style: italic; font-size: 17px; }
-.blick b { font-style: normal; color: var(--messing-hell); }
+.blick { margin-top: 12px; padding: 8px 12px; border-left: 3px solid var(--akzent); background: color-mix(in srgb, var(--akzent) 11%, transparent); font-style: italic; font-size: 17px; }
+.blick b { font-style: normal; color: var(--akzent-hell); }
 .leise { opacity: .72; font-size: 16px; }
 .reihe { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
 
-.knopf { font: 600 17px/1.1 var(--ui); padding: 13px 18px 10px; border: 1px solid var(--messing-hell); border-radius: 3px; color: #1b130a; background: linear-gradient(#e9cd8f, #b98f45); box-shadow: 0 3px 10px #0007, inset 0 0 0 2px #7d5f2c55; letter-spacing: .02em; }
+.knopf { font: 600 17px/1.1 var(--ui); padding: 13px 18px 10px; border: 1px solid var(--akzent-hell); border-radius: 3px; color: var(--auf-akzent); background: linear-gradient(var(--akzent-hell), var(--akzent-tief)); box-shadow: 0 3px 10px #0007, inset 0 0 0 2px color-mix(in srgb, var(--akzent-dunkel) 33%, transparent); letter-spacing: .02em; }
 .knopf:active { transform: translateY(2px); filter: brightness(.9); }
 .knopf:disabled { opacity: .4; }
-.knopf.dunkel { color: var(--messing-hell); background: linear-gradient(#26344c, #172133); border-color: var(--messing-dunkel); }
+.knopf.dunkel { color: var(--akzent-hell); background: linear-gradient(var(--nacht3), var(--nacht2)); border-color: var(--akzent-dunkel); }
 .knopf.rot { color: #fff; background: linear-gradient(#93303c, #5d1823); border-color: #c9707a; }
 
 /* --- Papier: Klassen kombinieren, z. B. "papier hand" --- */
@@ -54,17 +56,17 @@ button { cursor: pointer; }
 /* --- Walzenschloss, Reiter --- */
 .walzen { display: flex; justify-content: center; gap: 8px; }
 .walze { width: 62px; text-align: center; }
-.walze-knopf { width: 100%; border: 0; background: none; color: var(--messing-hell); font-size: 20px; padding: 10px 0; }
-.walze-zahl { height: 92px; border-radius: 6px; border: 2px solid var(--messing-dunkel); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center;
+.walze-knopf { width: 100%; border: 0; background: none; color: var(--akzent-hell); font-size: 20px; padding: 10px 0; }
+.walze-zahl { height: 92px; border-radius: 6px; border: 2px solid var(--akzent-dunkel); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: linear-gradient(#1a120a, #6d5227 22%, #d9b771 50%, #6d5227 78%, #1a120a); color: #1b1108; line-height: 1; }
 .walze-zahl b { font: 400 38px/1.2 var(--titel); } .walze-zahl i { font: 400 20px/1 var(--titel); opacity: .45; }
 .reiter { display: flex; gap: 4px; margin-bottom: 10px; flex-wrap: wrap; }
-.reiter button { flex: 1; border: 1px solid var(--messing-dunkel); background: #16202f; color: var(--elfenbein); font: 600 15px/1 var(--ui); padding: 11px 6px 8px; border-radius: 3px 3px 0 0; }
-.reiter button.an { background: var(--messing); color: #1b130a; }
+.reiter button { flex: 1; border: 1px solid var(--akzent-dunkel); background: var(--nacht2); color: var(--elfenbein); font: 600 15px/1 var(--ui); padding: 11px 6px 8px; border-radius: 3px 3px 0 0; }
+.reiter button.an { background: var(--akzent); color: var(--auf-akzent); }
 @keyframes wackeln { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 .wackeln { animation: wackeln .35s; }
 
-.lupe { position: fixed; inset: 0; z-index: 90; background: #05080df5; touch-action: none; overflow: hidden; }
+.lupe { position: fixed; inset: 0; z-index: 90; background: color-mix(in srgb, var(--tief) 96%, transparent); touch-action: none; overflow: hidden; }
 .lupe img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; }
-.lupe-titel { position: absolute; left: 14px; top: 16px; font: 600 16px var(--ui); color: var(--messing-hell); text-shadow: 0 1px 4px #000; }
-.lupe-zu { position: absolute; right: 10px; top: 10px; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--messing); background: #0c121dd0; color: var(--elfenbein); font-size: 20px; }
+.lupe-titel { position: absolute; left: 14px; top: 16px; font: 600 16px var(--ui); color: var(--akzent-hell); text-shadow: 0 1px 4px #000; }
+.lupe-zu { position: absolute; right: 10px; top: 10px; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--akzent); background: color-mix(in srgb, var(--nacht) 82%, transparent); color: var(--elfenbein); font-size: 20px; }

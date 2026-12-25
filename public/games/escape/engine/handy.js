@@ -1,17 +1,14 @@
 // Handy: zeigt, was der Fernseher schickt, und schickt Tipper zurück. Kein eigener Spielstand.
 import { h, uhr, text, lupe, nahansicht, einpassen, wert } from './ui.js';
-import { FIGUREN } from './figuren.js';
-import { portraet } from './portraets.js';
-import { raumBasis } from './kapitel.js';
-import { UEBERGABE } from './beweise.js';
+import { FAELLE, ladeFall, fallBasis, raumBasis as raumPfad, stilSetzen } from './kapitel.js';
 
 const app = document.getElementById('app');
 const speicher = sessionStorage, dauer = localStorage;
 let ws, myId = Number(speicher.getItem('fk_id')) || 0;
 let drin = speicher.getItem('esc_drin') === '1';
-let name = dauer.getItem('fk_name') || '', figur = Number(dauer.getItem('esc_figur') || 0) % 4;
-let s = null, def = null, defId = null, raeume = {}, reiter = 'raum', nahId = null, nahRegler = null, nahWeg = null;
-let versatz = 0, seq = 1, belegt = [], gelesen = 0, verbunden = false, wahlOffen = null, nahSperre = 0;
+let name = dauer.getItem('fk_name') || '', plakate = null;
+let s = null, fall = null, def = null, reiter = 'raum', nahId = null, nahRegler = null, nahWeg = null;
+let versatz = 0, seq = 1, gelesen = 0, verbunden = false, wahlOffen = null, nahSperre = 0;
 const warten = new Map(), lokal = {}, scroll = {};
 
 // ---- Verbindung -----------------------------------------------------
@@ -28,7 +25,7 @@ function offline(txt) {
   verbunden = !txt;
   if (txt) app.append(h('div.offline', txt));
 }
-function beitreten() { roh({ t: 'join', name: name || FIGUREN[figur].name.split(' ').pop(), char: figur }); }
+function beitreten() { roh({ t: 'join', name: name || 'Gast' }); }
 
 async function onMsg(m) {
   switch (m.t) {
@@ -36,12 +33,11 @@ async function onMsg(m) {
       myId = m.id; speicher.setItem('fk_id', myId);
       if (m.game !== 'escape') { location.href = '/play'; return; }
       offline(m.displayOnline ? '' : 'Der Fernseher ist noch nicht bereit …');
-      if (drin) beitreten(); else { sende('hallo'); malen(); }
+      if (drin) beitreten(); else malen();
       break;
-    case 'displayBack': if (m.game && m.game !== 'escape') location.href = '/play'; else { offline(''); if (drin) beitreten(); else sende('hallo'); } break;
+    case 'displayBack': if (m.game && m.game !== 'escape') location.href = '/play'; else { offline(''); if (drin) beitreten(); } break;
     case 'displayGone': offline('Fernseher getrennt …'); break;
     case 'goto': speicher.removeItem('esc_drin'); location.href = m.controller; break;
-    case 'belegt': belegt = m.figuren; if (!drin) malen(); break;
     case 'voll': drin = false; malen(); sagen('Es sind schon vier Ermittler am Fall.'); break;
     case 'buzz': navigator.vibrate?.(m.ms || 120); break;
     case 'sage': sagen(m.text); break;
@@ -51,25 +47,22 @@ async function onMsg(m) {
     case 'zustand':
       if (!drin || !m.ich) return;
       versatz = m.jetzt - Date.now();
-      if (m.raum && m.raum !== defId) await ladeDef(m.raum);
-      if (s && s.raum !== m.raum) { nahSchliessen(false); reiter = 'raum'; }
+      if (m.fall !== (fall?.id || null)) { fall = m.fall ? await ladeFall(m.fall) : null; stilSetzen(fall); }
+      def = fall?.module[m.raum] || null;
+      if (s && (s.raum !== m.raum || s.fall !== m.fall)) { nahSchliessen(false); reiter = 'raum'; }
       s = m; malen();
       break;
   }
 }
-async function ladeDef(id) {
-  for (const r of ['raum1', 'raum2', 'raum3', id]) if (!raeume[r]) { try { raeume[r] = (await import(`${raumBasis(r)}raum.js`)).default; } catch { /* Raum fehlt noch */ } }
-  def = raeume[id]; defId = id;
-}
-export function beweisInfo(id) {
-  for (const [r, d] of Object.entries(raeume)) if (d.beweise?.[id]) return { ...d.beweise[id], basis: raumBasis(r) };
-  for (const l of Object.values(UEBERGABE.info)) if (l[id]) return l[id];
-  return { titel: id, text: '' };
+const raumBasis = (id) => raumPfad(fall.id, id);
+function beweisInfo(id) {
+  for (const [r, d] of Object.entries(fall.module)) if (d.beweise?.[id]) return { ...d.beweise[id], basis: raumBasis(r) };
+  return fall.beweise?.[id] || { titel: id, text: '' };
 }
 
 // ---- api für Nahansichten ---------------------------------------------
 function api() {
-  const f = FIGUREN[s.ich.figur];
+  const f = fall.figuren[s.ich.figur];
   return {
     tv: false, z: s.z, ich: s.ich, figurId: f.id, figurName: f.name, hand: s.ich.hand, inventar: s.inventar,
     anzahl: s.anzahl, nummer: s.nummer, basis: raumBasis(s.raum), lokal: (lokal[s.raum + nahId] ??= {}),
@@ -81,7 +74,7 @@ function api() {
   };
 }
 // Welche von n Hinweisteilen sieht dieses Handy? Immer mindestens einen, zusammen immer alle.
-export function teile(n, anzahl, nummer) {
+function teile(n, anzahl, nummer) {
   const l = []; for (let i = 0; i < n; i++) if (i % anzahl === nummer % anzahl) l.push(i);
   return l.length ? l : [nummer % n];
 }
@@ -230,24 +223,30 @@ function malen() {
   if (warOffline && !verbunden) offline(warOffline);
 }
 function beitritt() {
+  stilSetzen(null);
   const feld = h('input', { value: name, maxLength: 12, placeholder: 'Dein Name', autocomplete: 'off', oninput: (e) => { name = e.target.value.trim(); } });
-  if (belegt.includes(figur)) figur = [0, 1, 2, 3].find((i) => !belegt.includes(i)) ?? 0;
-  return h('div.voll', menueKnopf(), h('h1', h('small', 'KRIMINALFALL'), 'Der Fall Winterstein'), feld, h('div.hinweistext', 'Wer ermittelt?'),
-    h('div.wahl', FIGUREN.map((f, i) => h('button' + (i === figur ? '.sel' : ''), { disabled: belegt.includes(i), onclick: () => { figur = i; malen(); } },
-      h('div', { html: portraet(f.id) }), h('b', f.name), h('span', f.beruf), h('span', f.blick)))),
+  return h('div.voll', { style: { justifyContent: 'center' } }, h('h1', h('small', 'ESCAPE-KRIMI'), 'Wer ermittelt?'), feld,
     h('button.knopf', { onclick: () => {
-      dauer.setItem('fk_name', name); dauer.setItem('esc_figur', figur); speicher.setItem('esc_drin', '1'); drin = true; beitreten(); malen();
+      dauer.setItem('fk_name', name); speicher.setItem('esc_drin', '1'); drin = true; beitreten(); malen();
       document.documentElement.requestFullscreen?.().catch(() => {});
-    } }, 'Ermittlung aufnehmen'));
+    } }, 'Mitmachen'), h('button.menueknopf', { onclick: menue }, '‹ Menü'));
+}
+function fallwahl() {
+  if (!plakate) { plakate = []; Promise.all(FAELLE.map((id) => ladeFall(id, false))).then((l) => { plakate = l.filter(Boolean); if (s && !s.fall) malen(); }); }
+  return h('div.voll', menueKnopf(), h('h1', h('small', `HALLO ${s.ich.name.toUpperCase()}`), 'Welcher Fall?'),
+    h('div.kapitel', plakate.map((f) => h('button.plakat', { onclick: () => sende('fall', { fall: f.id }), style: { backgroundImage: `linear-gradient(transparent 20%, #000d), url(${fallBasis(f.id)}${f.bild})` } }, h('small', f.zeile), h('b', f.titel), h('span', f.text)))));
 }
 const menueKnopf = () => h('button.menueknopf', { style: { alignSelf: 'flex-start' }, onclick: menue }, '‹ Menü');
 function lobby() {
-  const f = FIGUREN[s.ich.figur];
-  return h('div.voll', menueKnopf(), h('h1', h('small', 'WIEN, DEZEMBER 1931'), 'Der Fall Winterstein'),
-    h('div', { html: portraet(f.id), style: { width: '130px' } }), h('div', h('b', s.ich.name), ` als ${f.name}`),
+  if (!s.fall) return fallwahl();
+  const besetzt = (i) => s.spieler.find((q) => q.figur === i && q.id !== s.ich.id);
+  return h('div.voll', h('div.reihe', { style: { alignSelf: 'stretch', justifyContent: 'space-between' } }, h('button.menueknopf', { onclick: menue }, '‹ Menü'), h('button.menueknopf', { onclick: () => sende('fall', { fall: null }) }, 'Anderer Fall')),
+    h('h1', h('small', fall.zeile), fall.titel),
+    h('div.wahl', fall.figuren.map((f, i) => h('button' + (i === s.ich.figur ? '.sel' : ''), { disabled: !!besetzt(i), onclick: () => sende('figur', { figur: i }) },
+      h('div', { html: fall.portraet(f.id) }), h('b', f.name), h('span', f.beruf), h('span', besetzt(i) ? `gespielt von ${besetzt(i).name}` : f.blick)))),
     h('div.kapitel',
       s.stand ? h('button.knopf', { onclick: () => sende('fortsetzen') }, 'Weiterspielen', h('small', `${s.stand.titel}, ${uhr(s.stand.zeit)} gespielt`)) : null,
-      h('button.knopf' + (s.stand ? '.dunkel' : ''), { onclick: (e) => (s.stand ? sicher(e.currentTarget, () => sende('start', { raum: s.kapitel.find((k) => k.da).id }), 'Alten Stand löschen? Nochmal tippen') : sende('start', { raum: s.kapitel.find((k) => k.da).id })) }, 'Ganzen Fall lösen', h('small', 'Alle Kapitel, etwa 60 bis 75 Minuten')),
+      h('button.knopf' + (s.stand ? '.dunkel' : ''), { onclick: (e) => (s.stand ? sicher(e.currentTarget, () => sende('start', { raum: s.kapitel.find((k) => k.da).id }), 'Alten Stand löschen? Nochmal tippen') : sende('start', { raum: s.kapitel.find((k) => k.da).id })) }, 'Ganzen Fall lösen', h('small', `Alle Kapitel, etwa ${fall.dauer}`)),
       h('div.hinweistext', { style: { margin: '8px auto 0' } }, 'Oder ein Kapitel einzeln:'),
       s.kapitel.map((k) => h('button.knopf.dunkel', { disabled: !k.da, onclick: (e) => (s.stand ? sicher(e.currentTarget, () => sende('start', { raum: k.id }), 'Alten Stand löschen? Nochmal tippen') : sende('start', { raum: k.id })) }, `${k.nr}. ${k.titel}`))),
     h('div.hinweistext', 'Am besten zu zweit: Jedes Handy sieht andere Spuren. Redet miteinander!'));
@@ -300,7 +299,7 @@ function menue() {
     h('button.knopf', { onclick: zu }, 'Zurück'),
     spielt ? h('button.knopf.dunkel', { onclick: () => { sende('pause', { an: true }); zu(); } }, 'Pause') : null,
     spielt ? h('button.knopf.dunkel', { onclick: (e) => sicher(e.currentTarget, () => { sende('lobby'); zu(); }) }, 'Zur Kapitelauswahl (speichert)') : null,
-    drin && s?.phase === 'lobby' ? h('button.knopf.dunkel', { onclick: () => { sende('raus'); drin = false; s = null; speicher.removeItem('esc_drin'); malen(); } }, 'Figur wechseln') : null,
+    drin && s?.phase === 'lobby' ? h('button.knopf.dunkel', { onclick: () => { sende('raus'); drin = false; s = null; speicher.removeItem('esc_drin'); malen(); } }, 'Name ändern') : null,
     h('button.knopf.dunkel', { onclick: (e) => sicher(e.currentTarget, () => { roh({ t: 'menu' }); setTimeout(() => { location.href = '/play'; }, 600); }, 'Für alle beenden? Nochmal tippen') }, 'Zur Spieleauswahl'));
   app.append(el);
 }
