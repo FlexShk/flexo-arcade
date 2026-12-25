@@ -25,7 +25,7 @@ export default {
     loeschgas: { titel: 'Löschgas', text: 'Jakob Nordin ist erstickt. Die Löschanlage des Serverraums wurde ausgelöst, obwohl es nicht brannte. Tür und Anlage nehmen Befehle nur aus dem WLAN der Villa an, Reichweite 150 Meter.' },
     protokoll_luecke: { titel: 'Lücke im Hausprotokoll', text: 'Vier Lebenszeichen fehlen, 21:01:40 bis 21:04:40. Löschen kann so etwas nur ein Admin-Zugang. Offiziell hat den nur Elif Demir.' },
     tatzeit_2104: { titel: 'Tatzeit 21:04', text: 'Druckschreiber und Wechselrichter gehen beide falsch, zeigen umgerechnet aber dieselbe Minute: 21:04 Uhr.' },
-    alibi_mira: { titel: 'Mira Nordin auf dem See', text: 'Sportuhr und Seekamera zeigen unabhängig voneinander: Um 21:04 Uhr ruderte sie gut zwei Kilometer entfernt, weit außerhalb des WLANs.' },
+    alibi_mira: { titel: 'Mira Nordin auf dem See', text: 'Sportuhr und Seekamera zeigen unabhängig voneinander: Um 21:04 Uhr ruderte sie knapp drei Kilometer entfernt, weit außerhalb des WLANs.' },
     einladung_vorstandscall: { titel: 'Einladung zum Vorstandscall', text: '18. Juni, 20:45 bis 21:30 Uhr. Jakob wollte am nächsten Tag etwas öffentlich machen. Per Video: Samuel Achter (Lissabon), Ruth Palme und Georg Lind (Wien). Konstantin Voss entschuldigt, Termin im Studio Linz.' },
   },
 };
