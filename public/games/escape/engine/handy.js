@@ -106,7 +106,7 @@ function nahOeffnen(id, melden = true, stelle) {
   nahId = id;
   if (melden) sende('nah', { nah: id, stelle });
   const d = def.nahansichten[id], blatt = h('div.nah' + (d.breit ? '.breit' : '')), huelle = h('div', blatt);
-  const zeigen = d.privat ? null : h('button.klein', { onclick: () => sende('zeigen', { an: s.gezeigt?.von !== s.ich.id }) }, 'Allen zeigen');
+  const zeigen = d.privat ? null : h('button.klein', { onclick: () => tvZeigen(s.gezeigt?.von !== s.ich.id) }, 'Allen zeigen');
   const el = h('div.nahhuelle', h('div.nahkopf', h('button.klein', { onclick: () => nahSchliessen(true) }, '‹ Zurück'), h('b', wert(d.titel, api()) || ''), zeigen), h('div.nahroll', huelle));
   app.querySelector('.leib').append(el);
   nahRegler = { ...nahansicht(d, blatt, api()), zeigen, el };
@@ -119,6 +119,11 @@ function nahSchliessen(melden) {
   nahId = null; nahRegler = null; nahSperre = Date.now() + 350;
   if (melden) sende('nah', { nah: null });
 }
+// Beim Zeigen sieht der Fernseher auch, welcher Reiter usw. hier offen ist (api.lokal)
+let gezeigtLokal = '';
+const lokalText = () => { try { const t = JSON.stringify(lokal[s.raum + nahId] || {}); return t.length < 20000 ? t : '{}'; } catch { return '{}'; } };
+function tvZeigen(an) { gezeigtLokal = lokalText(); sende('zeigen', { an, lokal: JSON.parse(gezeigtLokal) }); }
+setInterval(() => { if (nahId && s?.gezeigt?.von === s?.ich?.id && lokalText() !== gezeigtLokal) tvZeigen(true); }, 400);
 function zeigenKnopf() {
   const k = nahRegler?.zeigen; if (!k) return;
   const an = s.gezeigt?.von === s.ich.id;

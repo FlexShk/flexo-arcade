@@ -94,7 +94,7 @@ function tvApi(vonId) {
   const S = spiel.S, r = spiel.r, p = spiel.spieler.get(vonId), akt = spiel.aktive(), anzahl = Math.max(1, akt.length), nummer = Math.max(0, akt.findIndex((q) => q.id === vonId));
   const f = figuren()[p?.figur ?? 0], nichts = () => Promise.resolve(null);
   return {
-    tv: true, z: r.z, ich: p || {}, figurId: f.id, figurName: f.name, hand: p?.hand, inventar: r.inventar, anzahl, nummer, basis: raumBasis(S.raum), lokal: {},
+    tv: true, z: r.z, ich: p || {}, figurId: f.id, figurName: f.name, hand: p?.hand, inventar: r.inventar, anzahl, nummer, basis: raumBasis(S.raum), lokal: vonId != null && S.gezeigt?.lokal ? structuredClone(S.gezeigt.lokal) : {},
     teile: (n) => { const l = []; for (let i = 0; i < n; i++) if (i % anzahl === nummer) l.push(i); return l.length ? l : [nummer % n]; },
     hat: (id) => r.inventar.includes(id), hatBeweis: (id) => S.beweise.includes(id), istGeloest: (id) => r.geloest.includes(id),
     beweise: S.beweise, beweisInfo: (id) => spiel.beweisInfo(id), spieler: [...spiel.spieler.values()], jetzt: () => Date.now(),
@@ -117,7 +117,7 @@ function wechsel(k, el) { if (k === key) return false; key = k; raumEl = null; g
 const qrBox = () => h('div.qr', h('img', { src: adresse ? '/qr.svg?u=' + encodeURIComponent(adresse) : '' }), 'QR-Code scannen', h('br'), h('b', adresse.replace(/^https?:\/\//, '')));
 function malenFaelle() {
   wechsel('faelle', () => h('div.bildschirm.lobby.faelle', h('div.titel', h('small', 'ESCAPE-KRIMI FÜR 1 BIS 4'), h('h1', 'Welcher Fall?')), qrBox(),
-    h('div.plakate', Object.values(faelle).map((f) => h('div.plakat', { style: { backgroundImage: `url(${fallBasis(f.id)}${f.bild})` } }, h('div', h('small', f.zeile), h('b', f.titel), h('span', f.text))))), h('div.fussnote')));
+    h('div.plakate', Object.values(faelle).map((f) => h('div.plakat', { style: { backgroundImage: `url(${fallBasis(f.id)}${f.bild})` } }, h('div', h('small', f.zeile), h('b', f.titel), h('span', f.text), h('ol', f.raeume.map((r) => h('li', f.module[r]?.titel || 'Folgt in Kürze'))))))), h('div.fussnote')));
   const n = [...spiel.spieler.values()].map((p) => p.name);
   buehne.querySelector('.fussnote').textContent = n.length ? `Dabei: ${n.join(', ')}. Den Fall wählt ihr am Handy.` : 'QR-Code scannen und mitmachen';
 }
@@ -157,7 +157,7 @@ function malenRaum() {
   if (S.pause && !pa) buehne.append(h('div.pausiert', 'Pause', h('small', 'Der Stand ist gespeichert.'))); else if (!S.pause) pa?.remove();
 }
 function malenGezeigt(def) {
-  const G = spiel.S.gezeigt, k = G ? G.nah + G.von : '';
+  const G = spiel.S.gezeigt, k = G ? G.nah + G.von + JSON.stringify(G.lokal) : '';
   if (k !== gezeigtKey) {
     gezeigtNah?.ende(); gezeigtWeg?.(); gezeigtNah = null; gezeigtWeg = null; raumEl.querySelector('.gezeigt')?.remove(); gezeigtKey = k;
     if (G) {

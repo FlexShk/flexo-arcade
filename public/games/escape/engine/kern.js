@@ -226,7 +226,7 @@ export class Spiel {
       case 'tipp': this.ereignis('tipp', { id, x: m.x, y: m.y, szene: p.szene }); return false;
       case 'zeigen':
         if (!spielt || (m.an && (!p.nah || this.def.nahansichten[p.nah].privat))) return false;
-        S.gezeigt = m.an ? { nah: p.nah, von: id } : null;
+        S.gezeigt = m.an ? { nah: p.nah, von: id, lokal: m.lokal || {} } : null;
         return true;
       case 'hand': p.hand = this.r?.inventar.includes(m.was) ? m.was : null; return true; // nicht „id“: das überschreibt der Server mit der Handy-Nummer
       case 'umsehen':
