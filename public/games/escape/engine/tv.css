@@ -3,7 +3,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; cursor
 #buehne { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; margin: -540px 0 0 -960px; overflow: hidden; color: var(--elfenbein); font: 400 30px/1.3 var(--ui); background: var(--nacht); }
 .bildschirm { position: absolute; inset: 0; }
 .hintergrund { position: absolute; inset: 0; background-size: cover; background-position: center; }
-.vignette { position: absolute; inset: 0; background: radial-gradient(75% 75% at 50% 48%, transparent 55%, #000a), linear-gradient(transparent 80%, #000b); pointer-events: none; }
+.vignette { position: absolute; inset: 0; background: radial-gradient(85% 85% at 50% 48%, transparent 60%, #0009), linear-gradient(transparent 86%, #0007); pointer-events: none; }
 
 /* Lobby */
 .lobby .hintergrund { filter: brightness(.38) saturate(.8); }
@@ -33,17 +33,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; cursor
 .raum .grund { inset: 0; width: 1920px; height: 1080px; }
 .raum canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
 .leiste { position: absolute; left: 0; right: 0; top: 0; height: 84px; display: flex; align-items: center; gap: 30px; padding: 6px 48px 0; background: linear-gradient(color-mix(in srgb, var(--tief) 93%, transparent), color-mix(in srgb, var(--tief) 0%, transparent)); }
-.leiste .kap { font: 400 34px/1 var(--titel); color: var(--akzent-hell); flex: 1; }
+.leiste .kap { max-width: 480px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: auto; font: 400 34px/1 var(--titel); color: var(--akzent-hell); }
 .leiste .uhr { font: 600 36px/1 var(--ui); font-variant-numeric: tabular-nums; }
 .leiste .rauten { display: flex; gap: 12px; } .leiste .rauten i { width: 17px; height: 17px; transform: rotate(45deg); border: 2px solid var(--akzent); } .leiste .rauten i.an { background: var(--akzent-hell); }
-.team { position: absolute; left: 40px; bottom: 34px; display: flex; gap: 22px; }
-.team .person { display: flex; align-items: center; gap: 14px; background: color-mix(in srgb, var(--nacht) 81%, transparent); border: 1px solid var(--akzent-dunkel); border-left: 6px solid var(--f); padding: 8px 20px 8px 8px; }
-.team .person svg { width: 78px; height: 92px; display: block; } .team .person b { display: block; font-size: 28px; line-height: 1.1; } .team .person span { font-size: 24px; opacity: .85; } .team .person.weg { opacity: .4; }
+.team { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; gap: 14px; }
+.team .person { display: flex; align-items: center; gap: 12px; background: color-mix(in srgb, var(--nacht) 82%, transparent); border: 1px solid var(--akzent-dunkel); border-left: 6px solid var(--f); padding: 5px 16px 5px 5px; }
+.team .person svg { width: 58px; height: 68px; display: block; } .team .person b { display: block; font-size: 27px; line-height: 1.1; } .team .person span { display: block; font-size: 26px; line-height: 1.15; opacity: .85; max-width: 235px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .team .person.weg { opacity: .4; }
 .finger { position: absolute; width: 70px; height: 70px; margin: -35px; border-radius: 50%; border: 5px solid var(--f); box-shadow: 0 0 22px var(--f); animation: finger 1.1s forwards; }
 @keyframes finger { from { transform: scale(.2); } 40% { transform: scale(1); opacity: 1; } to { transform: scale(1.2); opacity: 0; } }
 .glanz { position: absolute; border: 4px solid var(--akzent-hell); border-radius: 16px; box-shadow: 0 0 34px var(--akzent-hell), inset 0 0 34px color-mix(in srgb, var(--akzent-hell) 33%, transparent); animation: glanz 4s forwards; }
 @keyframes glanz { 0% { opacity: 0; } 20%, 70% { opacity: .95; } 100% { opacity: 0; } }
-.erzaehler { position: absolute; left: 50%; bottom: 168px; transform: translateX(-50%); max-width: 1350px; width: max-content; padding: 22px 44px; background: color-mix(in srgb, var(--tief) 93%, transparent); border: 1px solid var(--akzent); outline: 1px solid var(--akzent-dunkel); outline-offset: 7px; font: 400 39px/1.32 var(--text); text-align: center; animation: auf .4s; }
+.erzaehler { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); max-width: 1350px; width: max-content; padding: 22px 44px; background: color-mix(in srgb, var(--tief) 93%, transparent); border: 1px solid var(--akzent); outline: 1px solid var(--akzent-dunkel); outline-offset: 7px; font: 400 39px/1.32 var(--text); text-align: center; animation: auf .4s; }
 @keyframes auf { from { opacity: 0; transform: translate(-50%, 20px); } }
 .erzaehler small { display: block; font: 600 25px/1.2 var(--ui); letter-spacing: .14em; color: var(--akzent-hell); margin-bottom: 8px; text-transform: uppercase; }
 .gezeigt { position: absolute; inset: 0; background: color-mix(in srgb, var(--tief) 85%, transparent); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
