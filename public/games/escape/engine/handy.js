@@ -178,7 +178,7 @@ function tasche() {
   return h('div.liste', h('h2', 'Tasche'), s.inventar.length ? null : h('p', 'Noch leer. Alle Fundstücke gehören dem ganzen Team.'),
     s.inventar.map((id) => {
       const x = g[id], an = s.ich.hand === id, andere = s.spieler.find((q) => q.id !== s.ich.id && q.hand === id);
-      return h('button.eintrag' + (an ? '.an' : ''), { onclick: () => (x.nah && !an ? nahOeffnen(x.nah) : sende('hand', { id: an ? null : id })) },
+      return h('button.eintrag' + (an ? '.an' : ''), { onclick: () => (x.nah && !an ? nahOeffnen(x.nah) : sende('hand', { was: an ? null : id })) },
         x.bild ? h('img', { src: raumBasis(s.raum) + x.bild }) : null, h('div', h('b', x.name), x.text || '', an ? h('div.leise', 'In deiner Hand' + (andere ? '' : '')) : x.nah ? h('div.leise', 'Tippen zum Ansehen') : null));
     }), s.inventar.length ? h('p.hinweistext', 'Ein Gegenstand in der Hand wird benutzt, wenn du damit eine passende Stelle untersuchst.') : null);
 }
