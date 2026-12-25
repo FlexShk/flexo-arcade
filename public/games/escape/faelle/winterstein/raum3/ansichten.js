@@ -49,8 +49,8 @@ const tablett = mit((el, api) => {
 const sandor = mit((el, api) => {
   const fertig = api.z.alibi;
   const gespraech = () => h('div', kopf('sandor', [h('h3', 'Dr. Viktor Sandor'), h('div.leise', 'Hausarzt der Wintersteins')]), text(fertig
-    ? '„Einundzwanzig Uhr zwölf. So genau habe ich es selbst nicht gewusst.“ Er atmet auf.\n\n„Dann sage ich es Ihnen: Das Digitalis stammt aus **meiner** Tasche. Am Donnerstag war ich wegen Wintersteins Herz im Auktionshaus. Die Tasche stand eine Viertelstunde im Vorzimmer, bei Fräulein Krahl. Niemand sonst war dort. Am Abend fehlte das Fläschchen.“'
-    : '„Ja, das Gift ist aus meiner Tasche. Deshalb sitze ich hier und zittere. Aber ich war am Samstagabend bei einer Geburt, draußen an der Südbahn. Eine Uhr gab es in dem Haus nicht. Die Hebamme hat alles aufgeschrieben, sehen Sie selbst.“\n\nKönnt ihr beweisen, **wann genau** das Kind zur Welt kam?'));
+    ? '„Einundzwanzig Uhr zwölf. So genau habe ich es selbst nicht gewusst.“ Er atmet auf.\n\n„Dann sage ich es Ihnen: Das Digitalis stammt aus **meiner** Tasche. Am Donnerstag war ich wegen Wintersteins Herz bei ihm im Haus. Die Tasche stand eine Viertelstunde im Vorzimmer, bei Fräulein Krahl. Niemand sonst war dort. Am Abend fehlte das Fläschchen.“'
+    : '„Ja, das Gift ist aus meiner Tasche. Deshalb sitze ich hier und zittere. Von der Schweigepflicht hat mich die Familie jetzt entbunden: Ich war am Samstagabend bei einer Geburt, draußen an der Südbahn. Eine Uhr gab es in dem Haus nicht. Die Hebamme hat alles aufgeschrieben, sehen Sie selbst.“\n\nKönnt ihr beweisen, **wann genau** das Kind zur Welt kam?'));
   const protokoll = () => h('div', api.teile(2).map((i) => papier('.karteikarte', text(D.PROTOKOLL[i]))), api.teile(2).length < 2 ? leise('Das Protokoll hat zwei Blätter. Das andere hält jemand anderer.') : null);
   const w = walzen({ stellen: 4, zeichen: ['012', '0123456789', '012345', '0123456789'], start: api.lokal.w || [2, 0, 0, 0], beiAenderung: (_, i) => { api.lokal.w = i; } });
   const zeit = () => h('div', text('Geburt des Kindes, Uhrzeit auf die Minute:'), h('br'), w, h('div.reihe', { style: { marginTop: '14px' } }, h('button.knopf', {

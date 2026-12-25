@@ -116,7 +116,7 @@ export default {
     akte: { name: 'Akte Falter', text: 'Gerichtspapiere von 1913 und der Entwurf der Brosche.', nah: 'akte' },
   },
   beweise: {
-    alibi_sandor: { titel: 'Sandor bei einer Geburt', text: 'Das Kind kam um 21:12 Uhr zur Welt, Dr. Sandor blieb noch eine halbe Stunde dort, weit weg von Wien.' },
+    alibi_sandor: { titel: 'Sandor bei einer Geburt', text: 'Das Kind kam um 21:12 Uhr zur Welt, Dr. Sandor blieb noch zwanzig Minuten dort, weit weg von Wien.' },
     aussage_sandor: { titel: 'Sandors Aussage zur Tasche', text: 'Seine Arzttasche stand am Donnerstag eine Viertelstunde bei Ottilie Krahl im Vorzimmer. Am Abend fehlte das Digitalis.' },
     reiseschreibmaschine_hoch_e: { titel: 'Reiseschreibmaschine', text: 'Aus Abteil 5. Das „e“ steht zu hoch, genau wie im Bestellbrief an den Uhrmacher.', bild: 'n_maschine.jpg' },
     akte_falter_1913: { titel: 'Akte Falter, 1913', text: 'Winterstein brachte den Juwelier Falter mit einem falschen Gutachten ins Gefängnis. Dessen Tochter Ottilie heißt seit 1914 Krahl.' },

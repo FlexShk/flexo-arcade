@@ -106,7 +106,7 @@ function nahOeffnen(id, melden = true, stelle) {
   nahId = id;
   if (melden) sende('nah', { nah: id, stelle });
   const d = def.nahansichten[id], blatt = h('div.nah' + (d.breit ? '.breit' : '')), huelle = h('div', blatt);
-  const zeigen = d.privat ? null : h('button.klein', { onclick: () => sende('zeigen', { an: s.gezeigt?.von !== s.ich.id }) }, 'Allen zeigen');
+  const zeigen = d.privat ? null : h('button.klein', { onclick: () => tvZeigen(s.gezeigt?.von !== s.ich.id) }, 'Allen zeigen');
   const el = h('div.nahhuelle', h('div.nahkopf', h('button.klein', { onclick: () => nahSchliessen(true) }, '‹ Zurück'), h('b', wert(d.titel, api()) || ''), zeigen), h('div.nahroll', huelle));
   app.querySelector('.leib').append(el);
   nahRegler = { ...nahansicht(d, blatt, api()), zeigen, el };
@@ -119,6 +119,11 @@ function nahSchliessen(melden) {
   nahId = null; nahRegler = null; nahSperre = Date.now() + 350;
   if (melden) sende('nah', { nah: null });
 }
+// Beim Zeigen sieht der Fernseher auch, welcher Reiter usw. hier offen ist (api.lokal)
+let gezeigtLokal = '';
+const lokalText = () => { try { const t = JSON.stringify(lokal[s.raum + nahId] || {}); return t.length < 20000 ? t : '{}'; } catch { return '{}'; } };
+function tvZeigen(an) { gezeigtLokal = lokalText(); sende('zeigen', { an, lokal: JSON.parse(gezeigtLokal) }); }
+setInterval(() => { if (nahId && s?.gezeigt?.von === s?.ich?.id && lokalText() !== gezeigtLokal) tvZeigen(true); }, 400);
 function zeigenKnopf() {
   const k = nahRegler?.zeigen; if (!k) return;
   const an = s.gezeigt?.von === s.ich.id;
@@ -178,7 +183,7 @@ function tasche() {
   return h('div.liste', h('h2', 'Tasche'), s.inventar.length ? null : h('p', 'Noch leer. Alle Fundstücke gehören dem ganzen Team.'),
     s.inventar.map((id) => {
       const x = g[id], an = s.ich.hand === id, andere = s.spieler.find((q) => q.id !== s.ich.id && q.hand === id);
-      return h('button.eintrag' + (an ? '.an' : ''), { onclick: () => (x.nah && !an ? nahOeffnen(x.nah) : sende('hand', { id: an ? null : id })) },
+      return h('button.eintrag' + (an ? '.an' : ''), { onclick: () => (x.nah && !an ? nahOeffnen(x.nah) : sende('hand', { was: an ? null : id })) },
         x.bild ? h('img', { src: raumBasis(s.raum) + x.bild }) : null, h('div', h('b', x.name), x.text || '', an ? h('div.leise', 'In deiner Hand' + (andere ? '' : '')) : x.nah ? h('div.leise', 'Tippen zum Ansehen') : null));
     }), s.inventar.length ? h('p.hinweistext', 'Ein Gegenstand in der Hand wird benutzt, wenn du damit eine passende Stelle untersuchst.') : null);
 }
@@ -234,7 +239,7 @@ function beitritt() {
 function fallwahl() {
   if (!plakate) { plakate = []; Promise.all(FAELLE.map((id) => ladeFall(id, false))).then((l) => { plakate = l.filter(Boolean); if (s && !s.fall) malen(); }); }
   return h('div.voll', menueKnopf(), h('h1', h('small', `HALLO ${s.ich.name.toUpperCase()}`), 'Welcher Fall?'),
-    h('div.kapitel', plakate.map((f) => h('button.plakat', { onclick: () => sende('fall', { fall: f.id }), style: { backgroundImage: `linear-gradient(transparent 20%, #000d), url(${fallBasis(f.id)}${f.bild})` } }, h('small', f.zeile), h('b', f.titel), h('span', f.text)))));
+    h('div.kapitel', plakate.map((f) => h('button.plakat', { onclick: () => sende('fall', { fall: f.id }), style: { backgroundImage: `linear-gradient(transparent 60px, #06080c 132px), url(${fallBasis(f.id)}${f.bild})` } }, h('small', f.zeile), h('b', f.titel), h('span', f.text)))));
 }
 const menueKnopf = () => h('button.menueknopf', { style: { alignSelf: 'flex-start' }, onclick: menue }, '‹ Menü');
 function lobby() {

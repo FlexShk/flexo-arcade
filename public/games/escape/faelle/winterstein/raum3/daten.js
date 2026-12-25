@@ -21,12 +21,12 @@ export const ZETTEL = [[
 // ---- Sandors Alibi ----
 export const ZUEGE = [ // Name, km 75 Gloggnitz ab, km 62,6 Neunkirchen, km 49 Wr. Neustadt an/ab, km 0 Wien an, Fußnote
   ['D 34', '20:21', '|', '20:41', '21:25', 'a'], ['P 1726', '20:32', '20:49', '21:08', '22:20', ''], ['D 38', '20:51', '|', '21:11', '21:55', 'b'],
-  ['D 40', '21:04', '|', '21:24', '22:08', 'c'], ['P 1730', '21:20', '21:37', '21:56', '23:08', ''], ['E 132', '21:34', '21:46', '22:00', '22:42', ''],
+  ['D 40', '21:04', '|', '21:24', '22:08', 'c'], ['E 132', '21:22', '21:33', '21:44', '22:24', ''], ['P 1730', '21:40', '21:57', '22:16', '23:28', ''],
 ];
 export const FUSSNOTEN = ['a  verkehrt nur an Sonn- und Feiertagen', 'b  verkehrt täglich außer an Sonn- und Feiertagen', 'c  verkehrt täglich außer an Samstagen', '|  Zug fährt ohne Halt durch'];
 export const PROTOKOLL = [
   '**Geburtsprotokoll**\nHebamme Rosalia Zöchling\n\nAm Abend des 19. Dezember 1931, Bahnwärterhaus bei Streckenkilometer 55,5, Frau Maria Gruber. Dr. Sandor kam gegen acht. Die Wanduhr im Haus steht seit Allerheiligen, eine andere gibt es nicht.',
-  '**Fortsetzung**\n\nIn dem Augenblick, als der Bub zum ersten Mal schrie, fuhr der Schnellzug nach Wien am Haus vorbei, dass die Gläser klirrten. Danach blieb der Doktor noch gut eine halbe Stunde bei Mutter und Kind, bis der Großvater ihn mit dem Automobil nach Neustadt zum Eilzug brachte.',
+  '**Fortsetzung**\n\nIn dem Augenblick, als der Bub zum ersten Mal schrie, fuhr der Schnellzug nach Wien am Haus vorbei, dass die Gläser klirrten. Danach blieb der Doktor noch zwanzig Minuten bei Mutter und Kind, bis der Großvater ihn mit dem Automobil nach Neustadt zum Eilzug brachte.',
 ];
 export const MELDEBUCH = [
   ['18.12.', 'D 38', 'ab mit 11 Min. Verspätung'], ['18.12.', 'P 1730', 'pünktlich'], ['19.12.', 'P 1726', 'ab mit 2 Min. Verspätung'],
@@ -51,14 +51,14 @@ export const FOLGE = ['a', 'e', 'h', 'h', 'c'];
 // ---- Verhör: teil bestimmt, welches Handy die Aussage mitschreibt ----
 export const AUSSAGEN = [
   { t: 'Um 22:47 Uhr habe ich telefoniert, das Amt hat es notiert. Also kann ich mit seinem Tod nichts zu tun haben.', b: ['todeszeit_2115', 'faden_mechanik'],
-    r: 'Ihr Blick geht zur Uhr. „Dann starb er eben früher. Und wo ich um 21:15 Uhr war? Allein. Auf dem Heimweg.“' },
+    r: 'Ihr Blick geht zur Uhr. „Dann starb er eben früher. Und wo ich um 21:15 Uhr war? Allein, in meinem Zimmer.“' },
   { t: 'Herr Winterstein trank jeden Abend seinen Cognac. Das wusste jeder im Haus.' },
   { t: 'Getippt habe ich immer nur im Büro. Eine eigene Schreibmaschine besitze ich nicht.', b: ['reiseschreibmaschine_hoch_e', 'bestellbrief_hoch_e'],
     r: '„Die Maschine … gut, sie gehört mir. Das ist kein Verbrechen.“ Der Brief an den Uhrmacher liegt daneben. Sie sieht ihn nicht an.' },
   { t: 'Das Fräulein Helene hat an dem Abend gesungen. Fragen Sie ihr Publikum.' },
   { t: 'Die Arzttasche von Dr. Sandor? Der bin ich nie nahe gekommen.', b: ['aussage_sandor'],
     r: '„Eine Viertelstunde, ja. Sie stand im Vorzimmer. Ich habe viel zu tun, ich passe nicht auf fremde Taschen auf.“' },
-  { t: 'In der Werkstatt von Herrn Brandauer war ich mein Lebtag nicht.', b: ['foto_kundin_handschuh'],
+  { t: 'In der Werkstatt von Herrn Brandauer war ich mein Lebtag nicht.', b: ['foto_kundin_handschuh', 'zugkarte'],
     r: 'Sie zieht die Hand unter den Tisch. Zu spät: Am Handschuh fehlt der mittlere Perlknopf, ein Stern sitzt an seiner Stelle.' },
   { t: 'Er war kein einfacher Mensch. Aber er hat pünktlich gezahlt.' },
   { t: 'Bevor ich seine Sekretärin wurde, hatte Herr Winterstein mit meiner Familie nie zu tun.', b: ['akte_falter_1913', 'brosche_nachtfalter'],
@@ -69,7 +69,7 @@ export const WIDERSPRUECHE = AUSSAGEN.filter((a) => a.b).length;
 // ---- Anklage ----
 export const ANKLAGE = [
   { id: 'taeter', frage: 'Wer hat Aurel Winterstein getötet?', kurz: 'Täter', wahl: { helene: 'Helene Winterstein', brandauer: 'Leopold Brandauer', sandor: 'Dr. Viktor Sandor', krahl: 'Ottilie Krahl' },
-    richtig: 'krahl', belege: ['reiseschreibmaschine_hoch_e', 'bestellbrief_hoch_e', 'foto_kundin_handschuh', 'aussage_sandor'],
+    richtig: 'krahl', belege: ['reiseschreibmaschine_hoch_e', 'bestellbrief_hoch_e', 'foto_kundin_handschuh', 'aussage_sandor', 'zugkarte'],
     stoss: 'Wer hat das Werk in der Standuhr bestellt und abgeholt? Sucht einen Beleg, der eine Person mit dieser Bestellung verbindet.' },
   { id: 'zeit', frage: 'Wann ist er gestorben?', kurz: 'Todeszeit', wahl: { t2030: '20:30 Uhr', t2115: '21:15 Uhr', t2140: '21:40 Uhr', t2247: '22:47 Uhr', t2251: '22:51 Uhr' },
     richtig: 't2115', belege: ['todeszeit_2115', 'faden_mechanik'], stoss: 'Das Poltern haben alle gehört. Aber hat es wirklich mit dem Tod zu tun?' },

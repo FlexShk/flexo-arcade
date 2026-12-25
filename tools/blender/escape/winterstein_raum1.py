@@ -339,9 +339,9 @@ KAM = kamera((0, -6.35, 1.95), (.0, -1.2, 1.2), 24)
 ORTE = {'tuer': (tx, 0, 1.1), 'riegel': (tx + .4, -.06, rz), 'uhr': (ux, uy, 1.2), 'uhr_oben': (ux, uy, 2.4), 'uhr_unten': (ux, uy, 0), 'kamin': (kx, -.3, .4), 'gem_lo': (kx - .5, 0, 2.25), 'gem_ru': (kx + .5, 0, 1.47),
         'kat_lo': (bx - .72, -.3, 1.5), 'kat_ru': (bx - .1, -.3, 1.18), 'regal_lo': (bx - .78, -.3, 2.62), 'regal_ru': (bx + .78, -.3, 0), 'fen_lo': (fx - .57, 0, 2.6), 'fen_ru': (fx + .57, 0, .85), 'radio': (wx, wy, .95), 'zeitung': (wx + .1, wy - .3, .7),
         'sessel': (-1.5, -1.75, .6), 'glas': (rx, ry, .7), 'mappe': (dx0 - .72, dy0 - .27, dz0), 'telefon': (dx0 - .8, dy0 + .12, dz0 + .1), 'taefel': (dx0 + .2, dy0 - .14, dz0), 'maschine': (dx0 + .66, dy0, dz0 + .12), 'korb': (px, py, .2), 'stuhl': (-2.2, -2.95, .2), 'lampe': (dx0 - .1, dy0 + .25, dz0 + .34), 'glut': (kx, -.2, .1)}
-if 'probe' in WAS:
+if 'probe' in WAS or 'orte' in WAS:
     for n, p in ORTE.items(): print('ORT', n, bildort(KAM, p))
-    rendern(KAM, f'{ZIEL}/probe.jpg', 960, 540, 32, .7)
+    if 'probe' in WAS: rendern(KAM, f'{ZIEL}/probe.jpg', 960, 540, 32, .7)
 NAHB = (1000, 750, 64)
 NAH = {  # name: Kamera, Ziel, Brennweite, Blende
     'nah_tuer': ((tx + .75, -.85, 1.5), (tx + .38, 0, 1.38), 42, 5.6, 1.9), 'nah_uhr': ((ux + .28, -1.75, 1.78), (ux, uy - .1, 1.66), 58, 8),
