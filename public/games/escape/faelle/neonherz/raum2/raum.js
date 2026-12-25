@@ -10,11 +10,11 @@ const leise = (s) => { const el = text(s, 'leise'); el.style.margin = '10px 0'; 
 const andere = (api, s) => (api.anzahl > 1 ? leise(`*${s}*`) : null);
 const dazu = (el, ...teile) => el.append(...teile.flat().filter(Boolean)); // lässt leere Teile weg
 const lesbar = (c, api, titel) => { c.onclick = () => api.lupe(c.toDataURL(), titel); return c; };
-const DUNKEL = 'Stockdunkel. Ohne Strom ist hier nichts zu erkennen.';
+const DUNKEL = 'Tot. Ohne Strom tut sich hier nichts.';
 const imLicht = (nah) => ({ nah: (z) => (z.strom ? nah : null), text: DUNKEL });
 
 // Bildschirm des Doppelstern in der Automaten-Szene
-const S = { x: 506, y: 262, b: 908, h: 652 };
+const S = { x: 520, y: 314, b: 880, h: 630 };
 
 export default {
   titel: 'Die Spielhalle Galaxy',
@@ -118,9 +118,9 @@ export default {
         g.save(); g.beginPath(); g.rect(S.x, S.y, S.b, S.h); g.clip();
         if (z.archiv) malArchiv(g, z);
         else if (z.gewonnen) {
-          g.textAlign = 'center'; g.fillStyle = '#ffb13b'; g.font = '92px "NH Schirm", monospace'; g.fillText('DER EWIGE ERSTE', 960, 400);
-          g.fillStyle = '#f4ecff'; g.font = '50px "NH Schirm", monospace'; g.fillText('DAS ARCHIV ÖFFNET NUR SEIN KÜRZEL', 960, 500); g.fillText('VORNAME, DREI BUCHSTABEN', 960, 560);
-          g.fillStyle = '#19e0d0'; g.font = '150px "NH Schirm", monospace'; g.fillText(Math.sin(t * 5) > 0 ? '_ _ _' : '     ', 960, 750);
+          g.textAlign = 'center'; g.fillStyle = '#ffb13b'; g.font = '92px "NH Schirm", monospace'; g.fillText('DER EWIGE ERSTE', 960, 440);
+          g.fillStyle = '#f4ecff'; g.font = '50px "NH Schirm", monospace'; g.fillText('DAS ARCHIV ÖFFNET NUR SEIN KÜRZEL', 960, 535); g.fillText('VORNAME, DREI BUCHSTABEN', 960, 595);
+          g.fillStyle = '#19e0d0'; g.font = '150px "NH Schirm", monospace'; g.fillText(Math.sin(t * 5) > 0 ? '_ _ _' : '     ', 960, 790);
         } else if (z.spiel) zeichneSpiel(g, S.x + 6, S.y + 6, S.b - 12, S.h - 12, z.spiel, t);
         g.restore();
       },
@@ -528,7 +528,7 @@ function malArchiv(g, z) {
   g.textAlign = 'left'; g.fillStyle = '#ffb13b'; g.font = '56px "NH Schirm", monospace'; g.fillText('ARCHIV 1982/83', S.x + 30, S.y + 62);
   g.font = '40px "NH Schirm", monospace';
   ARCHIV.forEach(([d, k, s], i) => {
-    const y = S.y + 124 + i * 55, an = z.markiert.includes(i);
+    const y = S.y + 120 + i * 54, an = z.markiert.includes(i);
     if (an) { g.fillStyle = 'rgba(255,46,136,.4)'; g.fillRect(S.x + 16, y - 38, S.b - 32, 50); }
     g.fillStyle = an ? '#fff' : '#6ff5ea'; g.fillText(d, S.x + 30, y); g.fillText(k, S.x + 290, y); g.fillText(s, S.x + 450, y);
   });
