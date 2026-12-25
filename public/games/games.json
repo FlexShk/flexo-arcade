@@ -10,5 +10,7 @@
   { "id": "kritzel", "name": "Kritzel-Raten", "emoji": "🖍️", "color": "#ffb020",
     "desc": "Einer malt, alle raten – 3–8 Spieler", "display": "/games/kritzel/", "controller": "/games/kritzel/controller.html" },
   { "id": "insel", "name": "Inselhüpfer", "emoji": "🏝️", "color": "#18b6c9",
-    "desc": "Würfeln, Muscheln sammeln, 7 Minispiele – 1–4", "display": "/games/insel/", "controller": "/games/insel/controller.html" }
+    "desc": "Würfeln, Muscheln sammeln, 7 Minispiele – 1–4", "display": "/games/insel/", "controller": "/games/insel/controller.html" },
+  { "id": "escape", "name": "Escape-Krimi", "emoji": "🕵️", "color": "#6e1f2c",
+    "desc": "Kriminalfälle für Erwachsene, 1–4 Ermittler", "display": "/games/escape/", "controller": "/games/escape/controller.html" }
 ]

@@ -2,3 +2,5 @@ node_modules/
 cert/
 *.log
 *.blend1
+tools/blender/nachtzug/fonts/
+__pycache__/
