@@ -1,0 +1,47 @@
+/* Fall Neonherz (1986): Neon auf Schwarz, Magenta und Türkis. Überschreibt engine/stil.css. */
+@font-face { font-family: "NH Dafoe"; src: url("fonts/mr-dafoe-400.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "NH Chakra"; src: url("fonts/chakra-petch-400.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "NH Chakra"; src: url("fonts/chakra-petch-600.woff2") format("woff2"); font-weight: 600 800; font-display: block; }
+@font-face { font-family: "NH Schirm"; src: url("fonts/vt323-400.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "NH Hand"; src: url("fonts/reenie-beanie-400.woff2") format("woff2"); font-display: block; }
+:root {
+  --nacht: #0b0714; --nacht2: #170c2b; --nacht3: #2a1450; --flaeche: #1a0f30; --tief: #07040e;
+  --akzent: #ff2e88; --akzent-hell: #ff8dbd; --akzent-dunkel: #7c2160; --akzent-tief: #e01a72; --auf-akzent: #fff;
+  --tuerkis: #19e0d0; --violett: #6b2fd6; --bernstein: #ffb13b;
+  --elfenbein: #f4ecff; --papier: #ece4d4; --tinte: #241a33; --blautinte: #2a2f7a; --bordeaux: #6b1244; --rot: #ff3b4e; --gruen: #3cff8f;
+  --schrift-neon: "NH Dafoe", cursive;      /* nur groß, ab etwa 30 px */
+  --schirm: "NH Schirm", "Courier New", monospace; /* Bildschirme und Anzeigen */
+  --titel: "NH Chakra", system-ui, sans-serif; --ui: "NH Chakra", system-ui, sans-serif; --text: "NH Chakra", system-ui, sans-serif; --hand: "NH Hand", cursive;
+}
+.nah { font-size: 17px; }
+.nah h3, .nahkopf b, .liste h2, .kopf .mitte, .papier h4, .gezeigt b { font-weight: 600; }
+/* Große Titel in Neonschrift */
+.titel h1, .voll h1, .schluss h1, .film h2, .decke h2, .erzaehler + .nie { font-family: var(--schrift-neon); font-weight: 400; color: #fff; text-shadow: 0 0 .05em #fff, 0 0 .18em var(--akzent), 0 0 .5em var(--akzent); letter-spacing: 0; }
+.voll h1 { font-size: 44px; } .decke h2 { font-size: 38px; }
+.voll h1 small { text-shadow: none; }
+
+.knopf { border-radius: 6px; color: #fff; border-color: var(--akzent-hell); background: linear-gradient(#ff4d9b, #d3146a); box-shadow: 0 0 16px #ff2e8855, inset 0 1px 0 #ffc2dc; }
+.knopf.dunkel { color: var(--tuerkis); border-color: #148f8a; background: linear-gradient(#1d1238, #120a24); box-shadow: 0 0 10px #19e0d022; }
+.knopf.rot { background: linear-gradient(#ff5a52, #b3122e); border-color: #ffa09a; }
+.klein { color: var(--tuerkis); border-color: #148f8a; }
+.fuss button { color: #a99cc6; }
+.blick { border-left-color: var(--tuerkis); background: #19e0d016; font-style: normal; } .blick b { color: var(--tuerkis); }
+
+/* Papier ohne Vergilbung: kühles Büropapier, Durchschlag, Endlospapier */
+.papier { background: radial-gradient(90% 80% at 90% 100%, #6b4aa022, transparent 70%), var(--papier); box-shadow: 0 8px 22px #000a, inset 0 0 26px #5b3f7a22; }
+.papier.hand { font-size: 26px; line-height: 1.12; }
+.papier.telegramm { background-color: #e6d9b8; border-color: #6b1244; }
+.papier.karteikarte { background: repeating-linear-gradient(transparent 0 25px, #6b5cff44 25px 26px), #f3eee2; }
+.papier.zeitung { font-family: Georgia, serif; }
+.papier.endlos { font: 400 18px/1.25 var(--schirm); padding-left: 32px; padding-right: 32px; background:
+  radial-gradient(circle at 12px 12px, #0b0714 5px, transparent 5.5px) 0 0/24px 24px repeat-y, radial-gradient(circle at 12px 12px, #0b0714 5px, transparent 5.5px) 100% 0/24px 24px repeat-y,
+  repeating-linear-gradient(#dff0e6 0 22px, #f6f6f0 22px 44px); }
+/* Röhrenmonitor: <div class="schirm">, bernstein oder tuerkis als Zusatz */
+.schirm { position: relative; font: 400 20px/1.2 var(--schirm); color: #6dffa8; background: radial-gradient(120% 120% at 50% 40%, #0d2a1c, #030a07); border: 7px solid #1d1a26; border-radius: 16px; padding: 14px; box-shadow: inset 0 0 26px #000, 0 0 18px #3cff8f22; overflow: hidden; }
+.schirm::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(transparent 0 2px, #0004 2px 4px); }
+.schirm.bernstein { color: #ffbe55; background: radial-gradient(120% 120% at 50% 40%, #33200a, #0c0702); }
+.schirm.tuerkis { color: #6ff5ea; background: radial-gradient(120% 120% at 50% 40%, #0a2c31, #030a0d); }
+
+.walze-zahl { border-color: #4b3a78; background: linear-gradient(#050309, #2b2140 25%, #4a3a70 50%, #2b2140 75%, #050309); color: #fff; }
+.walze-zahl b { font: 400 50px/1 var(--schirm); color: var(--tuerkis); } .walze-zahl i { font: 400 24px/1 var(--schirm); }
+.walze-knopf { color: var(--akzent); }
