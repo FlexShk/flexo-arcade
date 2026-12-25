@@ -24,10 +24,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; cursor
 /* Fallauswahl */
 .faelle { background: radial-gradient(70% 60% at 50% 20%, var(--nacht3), var(--nacht)); }
 .faelle .titel { top: 56px; } .faelle .titel h1 { font-size: 96px; }
-.faelle .qr { top: 40px; width: 560px; display: grid; grid-template-columns: 210px 1fr; column-gap: 26px; align-content: center; text-align: left; } .faelle .qr img { width: 210px; height: 210px; grid-row: 1 / 4; margin: 0; } .faelle .qr br { display: none; }
+.faelle .qr { top: 40px; right: 70px; width: auto; display: grid; grid-template-columns: auto 210px; column-gap: 26px; align-content: center; text-align: right; } .faelle .qr img { width: 210px; height: 210px; grid-area: 1 / 2 / 4 / 3; margin: 0; } .faelle .qr br { display: none; }
 .plakate { position: absolute; left: 70px; right: 70px; top: 290px; bottom: 96px; display: flex; gap: 34px; justify-content: center; }
-.plakat { flex: 1; max-width: 760px; position: relative; border: 2px solid var(--akzent); outline: 1px solid var(--akzent-dunkel); outline-offset: 7px; background-size: cover; background-position: center; display: flex; align-items: flex-end; }
-.plakat div { width: 100%; padding: 150px 28px 22px; background: linear-gradient(transparent, #000b 26%, #000e); }
+.plakat { flex: 1; max-width: 760px; position: relative; border: 2px solid var(--akzent); outline: 1px solid var(--akzent-dunkel); outline-offset: 7px; background: #06080c top center / auto 385px no-repeat; display: flex; align-items: flex-end; }
+.plakat div { width: 100%; padding: 110px 28px 22px; background: linear-gradient(transparent, #06080c 120px); }
 .plakat small { display: block; font-size: 26px; letter-spacing: .06em; color: var(--akzent-hell); } .plakat b { display: block; font: 400 46px/1.1 var(--titel); margin: 6px 0 10px; } .plakat span { display: block; font: 400 28px/1.27 var(--text); min-height: 107px; }
 .plakat ol { margin: 14px 0 0; padding: 14px 0 0; list-style: none; border-top: 1px solid var(--akzent-dunkel); counter-reset: k; font-size: 27px; line-height: 1.4; } .plakat li::before { counter-increment: k; content: counter(k) '  '; color: var(--akzent-hell); font-weight: 600; white-space: pre; }
 .faelle .fussnote { bottom: 24px; }

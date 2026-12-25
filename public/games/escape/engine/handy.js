@@ -239,7 +239,7 @@ function beitritt() {
 function fallwahl() {
   if (!plakate) { plakate = []; Promise.all(FAELLE.map((id) => ladeFall(id, false))).then((l) => { plakate = l.filter(Boolean); if (s && !s.fall) malen(); }); }
   return h('div.voll', menueKnopf(), h('h1', h('small', `HALLO ${s.ich.name.toUpperCase()}`), 'Welcher Fall?'),
-    h('div.kapitel', plakate.map((f) => h('button.plakat', { onclick: () => sende('fall', { fall: f.id }), style: { backgroundImage: `linear-gradient(transparent 20%, #000d), url(${fallBasis(f.id)}${f.bild})` } }, h('small', f.zeile), h('b', f.titel), h('span', f.text)))));
+    h('div.kapitel', plakate.map((f) => h('button.plakat', { onclick: () => sende('fall', { fall: f.id }), style: { backgroundImage: `linear-gradient(transparent 60px, #06080c 132px), url(${fallBasis(f.id)}${f.bild})` } }, h('small', f.zeile), h('b', f.titel), h('span', f.text)))));
 }
 const menueKnopf = () => h('button.menueknopf', { style: { alignSelf: 'flex-start' }, onclick: menue }, '‹ Menü');
 function lobby() {
