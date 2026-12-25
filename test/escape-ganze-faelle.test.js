@@ -99,6 +99,16 @@ const WEGE = {
     },
   },
   nullpunkt: {
+    async raum1({ tu, z, D }) {
+      const d = await D();
+      tu('szeneBestaetigen'); assert.ok(!z().p1);
+      tu('licht', { id: 'steh', stufe: 1 }); tu('licht', { id: 'kamin', stufe: 1 }); tu('licht', { id: 'pendel', stufe: 2 }); tu('szeneBestaetigen');
+      for (const r of d.RAEUME) tu('sensor', { raum: r, nr: d.PLAN.nummern[r] }); tu('sensorenPruefen'); assert.ok(z().p2);
+      tu('lueften', { wert: '30' }); assert.ok(!z().luft); tu('lueften', { wert: '48' });
+      // Lücke zuletzt: Das Kapitel darf ohne sie nicht enden
+      tu('pin', { wert: '2158' }); tu('tatzeit', { wert: '2104' }); tu('feld', { feld: 'E6' }); tu('seePruefen'); assert.ok(z().see && !z().ende);
+      tu('luecke', { wert: '21014' });
+    },
     async raum2({ tu, z }) {
       tu('pin', { pin: '69205' }); [2, 5, 6].forEach((i) => tu('gruppe', { i })); tu('karte'); assert.ok(z().studio);
       [1, 0, 1, 0, 0, 0].forEach((w, i) => tu('urteil', { i, w: !!w })); tu('pruefen'); tu('lade');

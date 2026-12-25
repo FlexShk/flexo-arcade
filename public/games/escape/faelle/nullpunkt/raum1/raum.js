@@ -29,6 +29,7 @@ const LEUTE = {
   samuel: ['Samuel Achter, 43', 'Mitgründer, Technikchef', 'Hat Lumen 2017 mit Jakob aufgebaut. Zuletzt stritten die beiden über den nächsten Produktstart.\n\n*„Ich bin seit Dienstag in Lissabon. Um neun saß ich mit dem Vorstand im Videocall. Ich verstehe das alles nicht.“*'],
 };
 
+const DANACH = { licht: (z) => z.p1, sensoren: (z) => z.p2, luft: (z) => z.luft, tatzeit: (z) => z.tatzeit };
 const pruefEnde = (ctx) => {
   const z = ctx.z;
   if (z.see && z.tablet && z.luecke && !z.ende) { z.ende = true; ctx.film('schluss', { aktion: 'fertig' }); }
@@ -39,7 +40,7 @@ export default {
   dauer: 25,
   filme: {
     intro: [
-      { titel: 'Seeleiten am Attersee', text: 'Donnerstag, 18. Juni 2026, 22:10 Uhr. Die Feuerwehr packt zusammen. Im Haus am Wasser brennt kein einziges Licht.', bild: '../titel.jpg' },
+      { titel: 'Seeleiten am Attersee', text: 'Donnerstag, 18. Juni 2026, 22:10 Uhr. Die Feuerwehr packt zusammen. Das Haus am Wasser ist dunkel, nur hinter einer Tür leuchtet es rot.', bild: '../titel.jpg' },
       { titel: 'Jakob Nordin', portraet: 'jakob', text: 'Gründer der KI-Firma Lumen. Vor zwanzig Minuten tot in seinem eigenen Serverraum gefunden. Morgen wollte er vor die Presse treten.' },
       { titel: 'Das Haus', text: 'LUMA, die Stimme der Villa, meldet: *„Seit 18:52 Uhr war außer Herrn Nordin niemand im Haus. Mein Protokoll ist vollständig.“*\n\nDaten lügen nicht, heißt es. Seht selbst nach.' },
     ],
@@ -97,7 +98,7 @@ export default {
         { id: 'loescher', name: 'Feuerlöscher', x: 340, y: 760, b: 90, h: 205, text: 'Unbenutzt, Plombe heil. Gebrannt hat es hier nie.' },
       ],
       zeichne(g, t, z) {
-        if (z.luft) { g.fillStyle = 'rgba(95,224,166,.30)'; g.fillRect(921, 466, 78, 108); return; }
+        if (z.luft) { g.fillStyle = 'rgba(95,224,166,.30)'; g.fillRect(921, 466, 78, 108); g.fillStyle = 'rgba(95,224,166,.75)'; g.fillRect(904, 372, 88, 22); return; }
         g.fillStyle = `rgba(255,107,87,${.10 + .10 * Math.sin(t * 2.2)})`; g.fillRect(904, 374, 112, 26);
       },
     },
@@ -318,7 +319,7 @@ export default {
       const z = ctx.z, l = z.licht;
       if (z.p1) return { ok: true };
       if (!(l.decke === 0 && l.steh === 1 && l.kamin === 1 && l.pendel === 2 && l.regal === 0)) { ctx.sage('LUMA: „Das passt nicht zu Jakob Nordin.“'); return { ok: false }; }
-      z.p1 = true; ctx.geloest('licht'); ctx.schliesse(true); ctx.film('glas');
+      z.p1 = true; ctx.schliesse(true); ctx.film('glas', { aktion: 'danach', daten: { raetsel: 'licht' } });
       return { ok: true };
     },
     sensor(ctx, { raum, nr }) {
@@ -333,14 +334,14 @@ export default {
       if (z.p2) return { ok: true };
       if (RAEUME.some((r) => !z.sensor[r])) { ctx.sage('Noch nicht jeder Raum hat eine Nummer.'); return { ok: false }; }
       if (RAEUME.some((r) => z.sensor[r] !== PLAN.nummern[r])) { ctx.strafe(30); ctx.sage('LUMA: „So wäre jemand durch eine Wand gegangen.“'); return { ok: false }; }
-      z.p2 = true; ctx.geloest('sensoren'); ctx.szene('gang'); ctx.schliesse(true); ctx.film('gang');
+      z.p2 = true; ctx.szene('gang'); ctx.schliesse(true); ctx.film('gang', { aktion: 'danach', daten: { raetsel: 'sensoren' } });
       return { ok: true };
     },
     lueften(ctx, { wert }) {
       const z = ctx.z;
       if (z.luft) return { ok: true };
       if (wert !== '48') { ctx.strafe(30); ctx.sage(Number(wert) < 48 ? 'Abbruch: Nach dieser Zeit wäre die Luft noch lebensgefährlich.' : 'Abbruch: Der Lüfter darf nicht länger laufen als vorgeschrieben.'); return { ok: false }; }
-      z.luft = true; ctx.geloest('luft'); ctx.beweis('loeschgas'); ctx.szene('server'); ctx.schliesse(true); ctx.film('luft');
+      z.luft = true; ctx.szene('server'); ctx.schliesse(true); ctx.film('luft', { aktion: 'danach', daten: { raetsel: 'luft', beweis: 'loeschgas' } });
       return { ok: true };
     },
     luecke(ctx, { wert }) {
@@ -355,7 +356,7 @@ export default {
       const z = ctx.z;
       if (z.tatzeit) return { ok: true };
       if (wert !== '2104') { ctx.strafe(30); ctx.sage('Zu dieser Zeit passen die beiden Aufzeichnungen nicht zusammen.'); return { ok: false }; }
-      z.tatzeit = true; ctx.geloest('tatzeit'); ctx.beweis('tatzeit_2104'); ctx.szene('wohnen'); ctx.schliesse(true); ctx.film('mira');
+      z.tatzeit = true; ctx.szene('wohnen'); ctx.schliesse(true); ctx.film('mira', { aktion: 'danach', daten: { raetsel: 'tatzeit', beweis: 'tatzeit_2104' } });
       return { ok: true };
     },
     feld(ctx, { feld: f }) { if (!ctx.z.see && /^[A-F][1-7]$/.test(f)) ctx.z.feld = f; },
@@ -377,6 +378,8 @@ export default {
       pruefEnde(ctx);
       return { ok: true };
     },
+    // Meldungen erst nach der Zwischenszene, sonst verdecken sie deren Text
+    danach(ctx, { raetsel, beweis }) { if (DANACH[raetsel]?.(ctx.z)) { ctx.geloest(raetsel); if (beweis) ctx.beweis(beweis); } },
     fertig(ctx) {
       ctx.abschluss({ titel: 'Die Villa schweigt nicht mehr', text: 'Ihr wisst, wie und wann Jakob Nordin starb, und wer es nicht gewesen sein kann. Die Spur führt nach Linz.', bild: 'wohnen.jpg' });
     },
