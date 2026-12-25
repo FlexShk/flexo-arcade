@@ -4,6 +4,11 @@ import { telefon, labor, asche, kataloge, tresor, uhrkasten, papierkorb, radio, 
 import { text, h } from '../../../engine/ui.js';
 
 const giftKlar = (ctx) => { if (ctx.istGeloest('gift') && ctx.hat('flaeschchen')) ctx.beweis('gift_digitalis'); };
+// Das Kapitel endet erst, wenn Gift, Uhrwerk und Alibi geklärt sind, egal in welcher Reihenfolge
+const letztes = (ctx, still) => {
+  if (!ctx.istGeloest('alibi')) return;
+  if (ctx.hatBeweis('gift_digitalis') && ctx.z.fadenOk) { ctx.schliesse(true); ctx.film('schluss', { aktion: 'fertig' }); } else if (!still) ctx.melde(ctx.z.fadenOk ? 'Das Alibi steht. Aber womit wurde er getötet? Dafür fehlt noch ein Beweis.' : 'Das Alibi steht. Aber wie kam der Riegel von innen vor die Tür?', 'Fast geschafft');
+};
 
 export default {
   titel: 'Das Arbeitszimmer',
@@ -134,11 +139,11 @@ export default {
       if (ctx.istGeloest('gift')) return { ok: true };
       if (Object.keys(ctx.z.proben).length < 4) return { text: 'Das wäre geraten. Prüft erst die Proben.' };
       if (name !== D.GIFT) { ctx.strafe(60); return { text: name === 'Aconitin' ? 'Fast zu glatt. Seid ihr sicher, dass alle Farben vom Gift kommen?' : 'Das passt nicht zu allen Proben.' }; }
-      ctx.geloest('gift'); giftKlar(ctx);
+      ctx.geloest('gift'); giftKlar(ctx); letztes(ctx, true);
       if (!ctx.hat('flaeschchen')) ctx.melde('Digitalis also. Aber wo ist das Fläschchen geblieben? Verbrannt vielleicht?');
       return { ok: true };
     },
-    flaeschchen(ctx) { ctx.nimm('flaeschchen'); giftKlar(ctx); },
+    flaeschchen(ctx) { ctx.nimm('flaeschchen'); giftKlar(ctx); letztes(ctx, true); },
     bild(ctx) { ctx.z.bildOffen = true; },
     tresor(ctx, { wort }) {
       if (ctx.z.tresorOffen) return { ok: true };
@@ -164,7 +169,7 @@ export default {
       if (!w.includes('R')) return { text: 'So bewegt sich der Riegel nicht.' };
       const l = D.fadenlaenge(w);
       if (l !== D.FADEN) return { text: l > D.FADEN ? 'So lang war der Faden auf der Trommel nicht.' : 'Da bliebe Faden auf der Trommel übrig.' };
-      ctx.z.fadenOk = true; ctx.geloest('uhrwerk'); ctx.beweis('faden_mechanik'); ctx.schliesse(true); ctx.film('faden');
+      ctx.z.fadenOk = true; ctx.geloest('uhrwerk'); ctx.beweis('faden_mechanik'); ctx.schliesse(true); ctx.film('faden', { aktion: 'weiter' });
       return { ok: true };
     },
     schnipsel(ctx, { i, x, y }) {
@@ -188,9 +193,10 @@ export default {
       if (wer !== 'helene') { ctx.strafe(30); return { text: 'Dafür gibt es hier keinen Beleg.' }; }
       if (von !== D.AUFTRITT[0] || bis !== D.AUFTRITT[1]) { ctx.strafe(30); return { text: von === '2100' ? 'Nach dem Zettel ja. Aber lief der Abend nach Plan?' : 'Helene ist richtig, die Zeiten sind es nicht.' }; }
       ctx.geloest('alibi'); ctx.beweis('alibi_helene'); ctx.beweis('typo_probe_buero');
-      ctx.schliesse(true); ctx.film('schluss', { aktion: 'fertig' });
+      letztes(ctx);
       return { ok: true };
     },
+    weiter(ctx) { letztes(ctx, true); },
     schriftprobe(ctx) { ctx.beweis('typo_probe_buero'); },
     fertig(ctx) { ctx.abschluss({ titel: 'Der Raum gibt nach', text: 'Kein Herzanfall. Ein Mord, nach Uhrwerk geplant. Die Spur führt zu einer Werkstatt in der Josefstadt.', bild: 'szene.jpg' }); },
   },
