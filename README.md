@@ -35,6 +35,8 @@ Hasenfuß Hansi, Bierbauch Bertl).
 - `public/games/crew/` – Raumschiff-Crew (Canvas 2D, 2–6 Spieler): jedes Handy hat eigene Schalter,
   die Anweisungen betreffen meist die Schalter der anderen – zurufen! Tempo Gemütlich/Normal/Turbo,
   Begriffe Erwachsene (Technik-Sprache, Standard) oder Kinder (Quatsch-Namen).
+- `public/games/escape/` – Escape-Krimi (1–4 Ermittler, für Erwachsene): drei Kriminalfälle mit je drei Räumen.
+  Aufbau und Schnittstelle für weitere Räume stehen in `RAHMEN.md` dort. Achtung, der Code verrät die Lösungen.
 - `public/games/pizza/` – Pizza-Chaos (2D-Canvas, kooperativ: Teig, Belag, Ofen, Lieferung, 1–4 Köche).
 - `public/games/quiz/` – Flexo Quiz, Quizshow mit Gewinnleiter für 1–8 Spieler. Fragen stehen in
   `fragen.json` (erste Antwort = richtig, `stufe` 1–3, optional `bild` als Emoji oder Bildpfad und `info`).
