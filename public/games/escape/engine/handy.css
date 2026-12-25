@@ -49,6 +49,7 @@ input { user-select: text; -webkit-user-select: text; }
 .nahhuelle { position: absolute; inset: 0; z-index: 10; background: linear-gradient(color-mix(in srgb, var(--nacht2) 96%, transparent), color-mix(in srgb, var(--nacht) 98%, transparent)); display: flex; flex-direction: column; }
 .nahkopf { flex: none; display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--akzent-dunkel); }
 .nahkopf b { flex: 1; font: 400 18px/1.1 var(--titel); color: var(--akzent-hell); }
+.nahkopf .klein { white-space: nowrap; flex: none; }
 .nahkopf .klein.an { background: var(--akzent); color: var(--auf-akzent); }
 .nahroll { flex: 1; overflow: auto; overscroll-behavior: contain; }
 .nahroll > div { margin: 0 auto; }
