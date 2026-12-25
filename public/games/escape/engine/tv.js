@@ -143,7 +143,7 @@ function malenRaum() {
   const eb = (sz.ebenen || []).filter((e) => !e.wenn || e.wenn(S.raeume[S.raum].z, a)), ek = JSON.stringify(eb.map((e) => e.bild)), box = raumEl.querySelector('.ebenen');
   if (box.dataset.k !== ek) { box.dataset.k = ek; box.replaceChildren(...eb.map((e) => h('img.ebene', { src: basis + e.bild, style: { left: (e.x || 0) + 'px', top: (e.y || 0) + 'px', width: (e.b || 1920) + 'px', height: (e.h || 1080) + 'px' } }))); }
   const nr = spiel.folge.indexOf(S.raum) + 1;
-  raumEl.querySelector('.kap').textContent = (nr ? `Kapitel ${nr}: ` : '') + def.titel;
+  raumEl.querySelector('.kap').textContent = (nr ? `${nr}. ` : '') + def.titel;
   const n = def.raetsel.length, weit = spiel.r.geloest.length;
   raumEl.querySelector('.rauten').replaceChildren(...Array.from({ length: n }, (_, i) => h('i' + (i < weit ? '.an' : ''))));
   raumEl.querySelector('.uhr').textContent = uhr(spiel.r.zeit);

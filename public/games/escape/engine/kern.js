@@ -228,7 +228,7 @@ export class Spiel {
         if (!spielt || (m.an && (!p.nah || this.def.nahansichten[p.nah].privat))) return false;
         S.gezeigt = m.an ? { nah: p.nah, von: id } : null;
         return true;
-      case 'hand': p.hand = this.r?.inventar.includes(m.id) ? m.id : null; return true;
+      case 'hand': p.hand = this.r?.inventar.includes(m.was) ? m.was : null; return true; // nicht „id“: das überschreibt der Server mit der Handy-Nummer
       case 'umsehen':
         if (!spielt || this.jetzt() < (S.umsehen || 0)) return false;
         S.umsehen = this.jetzt() + 30000; S.tvSzene = p.szene;
