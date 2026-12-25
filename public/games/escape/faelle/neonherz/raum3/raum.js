@@ -292,7 +292,7 @@ const aktionen = {
   },
   streifenLeer(ctx) { if (!ctx.z.band) ctx.z.reihe = []; },
   pruefeFinale: zumFinale,
-  finaleOeffnen(ctx) { ctx.z.finale = true; ctx.schliesse(true); ctx.szene('sendung'); },
+  finaleOeffnen(ctx) { ctx.z.finale = true; ctx.schliesse(true); ctx.szene('sendung'); ctx.melde('Euer Auftritt. Tippt am Handy auf das Sendepult.', 'Ihr seid auf Sendung'); },
   anklageWahl(ctx, { id, wahl }) {
     const a = ctx.z.anklage; if (!D.FRAGEN[id]) return;
     if (D.PERSONEN[id]) for (const p of Object.keys(D.PERSONEN)) if (p !== id && a[p]?.wahl === wahl) delete a[p].wahl; // jede Rolle nur einmal
