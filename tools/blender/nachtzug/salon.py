@@ -113,7 +113,7 @@ text('Dezember 1931',(-.35,Y-.062,1.625),.036,M('brass'),ex=0.001); text('20',(-
 # Personen
 from figur import person
 person(-2.02,.33,112,False)
-if len(sys.argv)>2: person(1.36,.29,-110,True,.97)
+if sys.argv[-1]=='salon_gast': person(1.36,.29,-110,True,.97)
 # Licht
 for c,w in wins: area((c,2.2,1.9),1.3,26,(.3,.5,1),(c,-.8,.3),1.0)
 area((0,-3.4,2.3),4,42,(.45,.55,.9),(0,.8,.8),1.2)

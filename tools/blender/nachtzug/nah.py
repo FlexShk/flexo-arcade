@@ -1,7 +1,7 @@
 # Nahaufnahmen: nah.py <Güte 0..1> maschine|koffer|handschuh|tasche|bar
 import sys, os
 o=os.path.dirname(os.path.abspath(__file__)); abteil=sys.argv[2] in('maschine','koffer','handschuh')
-szene=open(os.path.join(o,'abteil.py' if abteil else 'salon.py')).read().split('\ncam(')[0].replace('person(','0 and person(').replace('if len(sys.argv)>2: 0 and','if 0: 0 and')
+szene=open(os.path.join(o,'abteil.py' if abteil else 'salon.py')).read().split('\ncam(')[0].replace('person(','0 and person(')
 exec(szene)
 W_=sys.argv[2]
 if W_=='maschine': cam((.12,.02,1.32),(.2,.68,.9),40,dof=.78,f=5.6); render(AUS+'n_maschine.png',1440,1080,sp=90)
