@@ -83,7 +83,7 @@ export default {
       ],
       zeichne(g, t, z) {
         // Leser an der Tür
-        g.fillStyle = z.studio ? '#5fe0a6' : (t % 1.6 < 1 ? '#ff6b57' : '#5a2a26'); g.fillRect(1361, 524, 19, 5);
+        g.fillStyle = z.studio ? '#5fe0a6' : (t % 1.6 < 1 ? '#ff6b57' : '#5a2a26'); g.fillRect(1300, 556, 18, 7);
         if (z.rechner) {
           g.fillStyle = '#0a1922'; g.fillRect(1341, 499, 344, 146);
           g.fillStyle = '#17303d'; for (let i = 0; i < 5; i++) g.fillRect(1356, 520 + i * 22, 90, 13);
