@@ -427,6 +427,6 @@ function maleStudio(g, t, z, info) {
     if (u !== null) { g.fillStyle = u ? '#5fe0a6' : '#ff6b57'; g.fillRect(x, y + SH - 6, SB, 6); }
   });
   // Leuchten am Serverschrank und Lämpchen an der Lade
-  for (let i = 0; i < 14; i++) if (Math.sin(t * (2 + i % 5) + i * 1.7) > .35) { g.fillStyle = i % 4 ? 'rgba(120,240,250,.8)' : 'rgba(255,190,120,.8)'; g.fillRect(1782 + (i * 37) % 90, 400 + i * 29, 7, 4); }
+  for (let i = 0; i < 14; i++) if (Math.sin(t * (2 + i % 5) + i * 1.7) > .35) { g.fillStyle = i % 4 ? 'rgba(120,240,250,.8)' : 'rgba(255,190,120,.8)'; g.fillRect(1815 + (i * 37) % 60, 400 + i * 29, 7, 4); }
   g.fillStyle = z.video ? '#5fe0a6' : '#ff6b57'; g.fillRect(1026, 855, 12, 7);
 }
