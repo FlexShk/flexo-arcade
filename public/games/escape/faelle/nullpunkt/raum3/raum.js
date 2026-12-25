@@ -62,7 +62,7 @@ export default {
   ],
   filme: {
     intro: [
-      { bild: 'tor.jpg', titel: 'Hallgrub, 01:40 Uhr', text: 'Ein alter Salzstollen, siebzig Kilometer vom See entfernt. Hier liegt die letzte Sicherung von allem, was das Haus je aufgezeichnet hat.' },
+      { bild: 'tor.jpg', titel: 'Hallgrub, 01:40 Uhr', text: 'Ein alter Salzstollen, gut vierzig Kilometer vom See entfernt. Hier liegt die letzte Sicherung von allem, was das Haus je aufgezeichnet hat.' },
       { bild: 'tor.jpg', text: 'Jemand lässt sie gerade löschen. Der Auftrag kam aus der Ferne, er läuft von selbst, und das Tor zur Serverhalle ist zu.\n\n*Spielt ihr zu mehreren, sieht jedes Handy andere Unterlagen. Lest einander vor.*', knopf: 'In den Berg' },
     ],
     halle: [{ bild: 'halle.jpg', text: 'Das Tor fährt auf. Dahinter schlägt euch Hitze entgegen. Die Kühlung läuft nur noch für den Löschrechner, alles andere glüht.' }],
@@ -323,7 +323,7 @@ export default {
 
   gegenstaende: { vierkant: { name: 'Vierkantschlüssel', text: 'Passt auf Ventile. Schwer, ölig und garantiert nicht vernetzt.' } },
   beweise: {
-    stollenbuch: { titel: 'Schichtbuch im Berg', text: 'Papier und Stempeluhr: Elif Demir war am 18. Juni von 19:38 bis 22:12 Uhr im Stollen Hallgrub, siebzig Kilometer vom Attersee entfernt.' },
+    stollenbuch: { titel: 'Schichtbuch im Berg', text: 'Papier und Stempeluhr: Elif Demir war am 18. Juni von 19:38 bis 22:12 Uhr im Stollen Hallgrub, gut vierzig Kilometer vom Attersee entfernt.' },
     original_protokoll: { titel: 'Originales Türprotokoll', text: '21:01 Uhr Tür geöffnet mit Zweitschlüssel DEMIR-2, gehalten von Gerät LX-07. 21:02 verriegelt, 21:03 Notöffner gesperrt, 21:04 Löschgas von Hand ausgelöst, 21:05 entriegelt und Einträge gelöscht. LX-07 ist ein Dienstgerät der Technikleitung, Kürzel TL-1.' },
     elif_zugang_missbraucht: { titel: 'Elif Demirs Zugang missbraucht', text: 'Als ihr Zweitschlüssel DEMIR-2 an der Villa benutzt wurde, war Elif Demir nachweislich im Berg. Den Schlüssel hatte sich jemand mit ihrer nachgemachten Stimme ausstellen lassen.' },
     ladebeleg_mietwagen: { titel: 'Ladebeleg des Mietwagens', text: 'Der Mietwagen aus München stand am 18. Juni von 20:38 bis 21:14 Uhr am Ladepunkt Seeleiten Süd, 120 Meter von der Villa und damit in ihrem WLAN. Bezahlt mit Firmenkarte *4417, Technikleitung, Kürzel TL-1.' },
