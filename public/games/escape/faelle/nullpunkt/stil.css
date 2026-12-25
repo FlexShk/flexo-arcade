@@ -1,0 +1,35 @@
+/* Der Fall Nullpunkt: Glas, Beton, Cyan. Überschreibt engine/stil.css */
+@font-face { font-family: "Grotesk"; src: url("fonts/grotesk-500.woff2") format("woff2"); font-weight: 400 500; font-display: block; }
+@font-face { font-family: "Grotesk"; src: url("fonts/grotesk-700.woff2") format("woff2"); font-weight: 600 800; font-display: block; }
+@font-face { font-family: "Plex"; src: url("fonts/plex-400.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Plex"; src: url("fonts/plex-600.woff2") format("woff2"); font-weight: 600 800; font-display: block; }
+@font-face { font-family: "Plex"; src: url("fonts/plex-400i.woff2") format("woff2"); font-style: italic; font-display: block; }
+@font-face { font-family: "PlexMono"; src: url("fonts/mono-500.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Caveat"; src: url("fonts/caveat-600.woff2") format("woff2"); font-display: block; }
+:root {
+  --nacht: #071018; --nacht2: #0e1c26; --nacht3: #17303d; --flaeche: #0b1720; --tief: #040a10;
+  --akzent: #4fe3ee; --akzent-hell: #b8f4f8; --akzent-dunkel: #23404e; --akzent-tief: #37bfca; --auf-akzent: #04161b;
+  --elfenbein: #eaf6f9; --papier: #e8eef0; --tinte: #14212a; --blautinte: #1e4a63;
+  --bordeaux: #7d2f28; --rot: #ff6b57; --gruen: #5fe0a6; --grau: #8aa4b0; --warm: #ffc98a;
+  --titel: "Grotesk", system-ui, sans-serif; --ui: "Grotesk", system-ui, sans-serif; --text: "Plex", system-ui, sans-serif;
+  --hand: "Caveat", cursive; --maschine: "PlexMono", ui-monospace, monospace;
+}
+.nah { font-size: 16.5px; line-height: 1.42; }
+.nah h3 { font-weight: 600; font-size: 20px; letter-spacing: -.01em; }
+.knopf { padding: 13px 18px 12px; border-radius: 6px; border-color: transparent; background: var(--akzent); box-shadow: none; }
+.knopf.dunkel { background: var(--nacht2); border-color: var(--akzent-dunkel); }
+.knopf.rot { background: #b8402f; border-color: transparent; }
+.papier { border-radius: 4px; background: var(--papier); box-shadow: 0 8px 22px #0009; font-size: 16.5px; }
+.papier.hand { font-size: 24px; line-height: 1.25; }
+.papier h4 { font-weight: 600; font-size: 18px; }
+.papier.telegramm, .papier.zeitung, .papier.karteikarte { background: var(--papier); border: 0; }
+.papier td, .papier th { border-bottom-color: #14212a26; }
+.reiter button { padding: 11px 6px 10px; border-radius: 6px 6px 0 0; }
+.walze-zahl { background: var(--tief); color: var(--akzent-hell); border: 1px solid var(--akzent-dunkel); }
+.walze-zahl b { font: 700 38px/1.2 var(--maschine); } .walze-zahl i { font: 400 19px/1 var(--maschine); opacity: .35; }
+/* Geräteanzeige: Bildschirmfläche im Haus, für alle Räume des Falls */
+.anzeige { background: var(--tief); border: 1px solid var(--akzent-dunkel); border-radius: 6px; padding: 12px 14px; margin-bottom: 12px; }
+.anzeige.mono, .mono { font-family: var(--maschine); font-size: 14.5px; line-height: 1.5; }
+.anzeige h4 { font: 600 14px/1.2 var(--ui); color: var(--grau); margin: 0 0 8px; }
+.anzeige table { width: 100%; border-collapse: collapse; } .anzeige td, .anzeige th { padding: 5px 4px; border-bottom: 1px solid #23404e88; text-align: left; vertical-align: top; }
+.anzeige tr:last-child td { border-bottom: 0; } .anzeige th { color: var(--grau); font-weight: 400; }
